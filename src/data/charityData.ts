@@ -1,4 +1,5 @@
 import { CharityNgoSection, ContinentReliefHub, CrisisCountry } from '../types';
+import ukraineDisplacedReliefImg from '../assets/images/ukraine_displaced_relief_1795260262423.jpg';
 
 const healFoodSacksImg = '/assets/aistudio/HEAL_35f9291a.jpg';
 const healShelterMealsImg = '/assets/aistudio/HE_a9d483db.jpg';
@@ -160,7 +161,7 @@ export const CRISIS_COUNTRIES: CrisisCountry[] = [
     urgentNeeds: 'Grid-resilient Powerwall hospital backups, Starlink emergency kits, winter heating & trauma aid.',
     activeNgoSectionId: 'starlink-ngo-corps',
     displacedEstimate: '3.7M+ internally displaced · 6.5M+ refugees',
-    image: healUrbanReliefImg,
+    image: ukraineDisplacedReliefImg,
   },
   {
     id: 'palestine-gaza',

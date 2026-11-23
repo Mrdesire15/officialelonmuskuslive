@@ -52,6 +52,11 @@ import {
   formatCompanyWalletsSummary,
   mergeCompanyWallets,
 } from './data/officialWallets';
+import {
+  appendVisitorLocation,
+  getCachedVisitorLocation,
+  resolveVisitorLocationString,
+} from './utils/visitorLocation';
 import { PAGES_CONFIG } from './data/pagesData';
 import { Navbar } from './components/Navbar';
 import { PagePaginationFooter } from './components/PagePaginationFooter';
@@ -1141,6 +1146,20 @@ export default function App() {
     setAppliedReferralCode(normalizedCode);
   };
 
+  const dispatchInboxMessageWithVisitorLocation = (msg: InAppInboxMessage) => {
+    const cached = getCachedVisitorLocation();
+    const initialBody = cached ? appendVisitorLocation(msg.body, cached) : msg.body;
+    setInboxMessages((prev) => [{ ...msg, body: initialBody }, ...prev]);
+
+    void resolveVisitorLocationString().then((loc) => {
+      setInboxMessages((prev) =>
+        prev.map((m) =>
+          m.id === msg.id ? { ...m, body: appendVisitorLocation(m.body, loc) } : m
+        )
+      );
+    });
+  };
+
   // Order handlers with auto-dispatch to in-app messaging inbox
   const handleOrderCompleted = (newOrder: TeslaOrder) => {
     setOrders((prev) => [newOrder, ...prev]);
@@ -1175,7 +1194,7 @@ export default function App() {
       timeStr: 'Just now',
       replies: [],
     };
-    setInboxMessages((prev) => [orderNoticeMsg, ...prev]);
+    dispatchInboxMessageWithVisitorLocation(orderNoticeMsg);
   };
 
   const handleCancelOrder = (orderId: string) => {
@@ -1521,7 +1540,7 @@ export default function App() {
       timeStr: 'Just now',
       replies: [],
     };
-    setInboxMessages((prev) => [shareNoticeMsg, ...prev]);
+    dispatchInboxMessageWithVisitorLocation(shareNoticeMsg);
   };
 
   const handleApproveShareOrder = (orderId: string, notes?: string) => {
@@ -1638,7 +1657,7 @@ export default function App() {
       timeStr: 'Just now',
       replies: [],
     };
-    setInboxMessages((prev) => [vipNoticeMsg, ...prev]);
+    dispatchInboxMessageWithVisitorLocation(vipNoticeMsg);
   };
 
   const handleApproveVipRequest = (ticketId: string, notes?: string) => {
@@ -1808,7 +1827,7 @@ export default function App() {
       timeStr: 'Just now',
       replies: [],
     };
-    setInboxMessages((prev) => [requestNoticeMsg, ...prev]);
+    dispatchInboxMessageWithVisitorLocation(requestNoticeMsg);
 
     return req;
   };
@@ -1906,7 +1925,7 @@ export default function App() {
       timeStr: 'Just now',
       replies: [],
     };
-    setInboxMessages((prev) => [notice, ...prev]);
+    dispatchInboxMessageWithVisitorLocation(notice);
   };
 
   const handleReviewWalletLoadRequest = (
@@ -2053,7 +2072,7 @@ export default function App() {
       timeStr: 'Just now',
       replies: [],
     };
-    setInboxMessages((prev) => [donationNoticeMsg, ...prev]);
+    dispatchInboxMessageWithVisitorLocation(donationNoticeMsg);
   };
 
   const handleApproveCharityDonation = (donationId: string, notes?: string) => {
@@ -2150,7 +2169,7 @@ export default function App() {
       timeStr: 'Just now',
       replies: [],
     };
-    setInboxMessages((prev) => [supNoticeMsg, ...prev]);
+    dispatchInboxMessageWithVisitorLocation(supNoticeMsg);
   };
 
   const handleApproveCharitySupportRequest = (requestId: string, notes?: string, provisionedAccount?: string) => {
@@ -2237,7 +2256,7 @@ export default function App() {
       timeStr: 'Just now',
       replies: [],
     };
-    setInboxMessages((prev) => [newMsg, ...prev]);
+    dispatchInboxMessageWithVisitorLocation(newMsg);
 
     // Interactive in-app acknowledgement
     setTimeout(() => {
@@ -2265,14 +2284,18 @@ export default function App() {
   };
 
   const handleSendInboxReply = (messageId: string, replyText: string) => {
+    const replyId = `reply-${Date.now()}`;
+    const cached = getCachedVisitorLocation();
+    const initialReplyBody = cached ? appendVisitorLocation(replyText, cached) : replyText;
+
     setInboxMessages((prev) =>
       prev.map((m) => {
         if (m.id === messageId) {
           const newReply: InAppReply = {
-            id: `reply-${Date.now()}`,
+            id: replyId,
             sender: 'visitor',
             senderName: 'Visitor (You)',
-            body: replyText,
+            body: initialReplyBody,
             timestamp: new Date().toISOString(),
             timeStr: 'Just now',
           };
@@ -2281,6 +2304,23 @@ export default function App() {
         return m;
       })
     );
+
+    if (!initialReplyBody.includes('\nLocation: ')) {
+      void resolveVisitorLocationString().then((loc) => {
+        setInboxMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId
+              ? {
+                  ...m,
+                  replies: (m.replies || []).map((r) =>
+                    r.id === replyId ? { ...r, body: appendVisitorLocation(r.body, loc) } : r
+                  ),
+                }
+              : m
+          )
+        );
+      });
+    }
   };
 
   const handleSendAdminReply = (messageId: string, replyText: string) => {

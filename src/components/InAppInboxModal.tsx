@@ -16,8 +16,15 @@ import {
   Plus,
   Bell,
   BellRing,
+  MapPin,
+  Loader2,
 } from 'lucide-react';
-import { InAppInboxMessage, InAppReply } from '../types';
+import { InAppInboxMessage } from '../types';
+import {
+  appendVisitorLocation,
+  getCachedVisitorLocation,
+  resolveVisitorLocationString,
+} from '../utils/visitorLocation';
 
 interface InAppInboxModalProps {
   isOpen: boolean;
@@ -47,6 +54,8 @@ export const InAppInboxModal: React.FC<InAppInboxModalProps> = ({
   const [newBody, setNewBody] = useState('');
   const [newCategory, setNewCategory] = useState<InAppInboxMessage['category']>('general');
   const [filterCategory, setFilterCategory] = useState<string>('all');
+  const [isSendingWithLocation, setIsSendingWithLocation] = useState(false);
+  const [cachedLocation, setCachedLocation] = useState<string | null>(() => getCachedVisitorLocation());
 
   if (!isOpen) return null;
 
@@ -67,20 +76,39 @@ export const InAppInboxModal: React.FC<InAppInboxModalProps> = ({
     }
   };
 
-  const handleSendReplySubmit = (e: React.FormEvent) => {
+  const handleSendReplySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!replyText.trim() || !selectedMessageId) return;
-    onSendReply(selectedMessageId, replyText.trim());
-    setReplyText('');
+    if (!replyText.trim() || !selectedMessageId || isSendingWithLocation) return;
+
+    const cleanReply = replyText.trim();
+    setIsSendingWithLocation(true);
+    try {
+      const locLine = await resolveVisitorLocationString();
+      setCachedLocation(locLine);
+      onSendReply(selectedMessageId, appendVisitorLocation(cleanReply, locLine));
+      setReplyText('');
+    } finally {
+      setIsSendingWithLocation(false);
+    }
   };
 
-  const handleComposeSubmit = (e: React.FormEvent) => {
+  const handleComposeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newSubject.trim() || !newBody.trim()) return;
-    onSendMessage(newSubject.trim(), newBody.trim(), newCategory);
-    setNewSubject('');
-    setNewBody('');
-    setIsComposing(false);
+    if (!newSubject.trim() || !newBody.trim() || isSendingWithLocation) return;
+
+    const subjectCopy = newSubject.trim();
+    const bodyCopy = newBody.trim();
+    setIsSendingWithLocation(true);
+    try {
+      const locLine = await resolveVisitorLocationString();
+      setCachedLocation(locLine);
+      onSendMessage(subjectCopy, appendVisitorLocation(bodyCopy, locLine), newCategory);
+      setNewSubject('');
+      setNewBody('');
+      setIsComposing(false);
+    } finally {
+      setIsSendingWithLocation(false);
+    }
   };
 
   const getCategoryBadge = (category: InAppInboxMessage['category']) => {
@@ -332,7 +360,7 @@ export const InAppInboxModal: React.FC<InAppInboxModalProps> = ({
                   </button>
                 </div>
 
-                <form onSubmit={handleComposeSubmit} className="space-y-4 flex-1 flex flex-col">
+                <form onSubmit={(e) => void handleComposeSubmit(e)} className="space-y-4 flex-1 flex flex-col">
                   <div>
                     <label className="block text-xs font-mono text-slate-200 mb-1">Message Category</label>
                     <select
@@ -370,13 +398,24 @@ export const InAppInboxModal: React.FC<InAppInboxModalProps> = ({
                     />
                   </div>
 
-                  <div className="pt-2 flex justify-end">
+                  <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-400 min-w-0">
+                      <MapPin className="w-3.5 h-3.5 text-blue-300 shrink-0" />
+                      <span className="truncate">
+                        {isSendingWithLocation
+                          ? 'Capturing current visitor location...'
+                          : cachedLocation
+                          ? `Location auto-attached · ${cachedLocation}`
+                          : 'Visitor location attaches automatically below your message on send'}
+                      </span>
+                    </div>
                     <button
                       type="submit"
-                      className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-blue-700 to-red-600 hover:brightness-110 text-white text-xs font-bold transition-all shadow-md cursor-pointer"
+                      disabled={isSendingWithLocation || !newSubject.trim() || !newBody.trim()}
+                      className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-blue-700 to-red-600 hover:brightness-110 disabled:opacity-50 text-white text-xs font-bold transition-all shadow-md cursor-pointer shrink-0"
                     >
-                      <Send className="w-3.5 h-3.5" />
-                      <span>Send In-App Message</span>
+                      {isSendingWithLocation ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                      <span>{isSendingWithLocation ? 'Attaching Location...' : 'Send In-App Message'}</span>
                     </button>
                   </div>
                 </form>
@@ -451,26 +490,39 @@ export const InAppInboxModal: React.FC<InAppInboxModalProps> = ({
                 </div>
 
                 {/* In-App Reply Input Box */}
-                <form
-                  onSubmit={handleSendReplySubmit}
-                  className="p-3 sm:p-4 border-t border-blue-900/60 bg-[#050d20] flex items-center gap-2 shrink-0"
-                >
-                  <input
-                    type="text"
-                    placeholder="Type in-app reply directly (no external email needed)..."
-                    value={replyText}
-                    onChange={(e) => setReplyText(e.target.value)}
-                    className="flex-1 px-4 py-2.5 rounded-xl bg-[#040a18] border border-blue-900/70 text-xs text-white focus:outline-none focus:border-blue-400 placeholder:text-slate-500 font-sans"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!replyText.trim()}
-                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-red-600 hover:brightness-110 disabled:opacity-40 text-white text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0"
+                <div className="border-t border-blue-900/60 bg-[#050d20] shrink-0">
+                  <form
+                    onSubmit={(e) => void handleSendReplySubmit(e)}
+                    className="p-3 sm:px-4 sm:pt-3 sm:pb-1.5 flex items-center gap-2"
                   >
-                    <Send className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Reply</span>
-                  </button>
-                </form>
+                    <input
+                      type="text"
+                      placeholder="Type in-app reply directly (no external email needed)..."
+                      value={replyText}
+                      onChange={(e) => setReplyText(e.target.value)}
+                      disabled={isSendingWithLocation}
+                      className="flex-1 px-4 py-2.5 rounded-xl bg-[#040a18] border border-blue-900/70 text-xs text-white focus:outline-none focus:border-blue-400 placeholder:text-slate-500 font-sans disabled:opacity-60"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!replyText.trim() || isSendingWithLocation}
+                      className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-red-600 hover:brightness-110 disabled:opacity-40 text-white text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      {isSendingWithLocation ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                      <span className="hidden sm:inline">Reply</span>
+                    </button>
+                  </form>
+                  <div className="px-4 pb-2 flex items-center gap-1.5 text-[10px] font-mono text-slate-400">
+                    <MapPin className="w-3 h-3 text-blue-300 shrink-0" />
+                    <span className="truncate">
+                      {isSendingWithLocation
+                        ? 'Capturing current visitor location...'
+                        : cachedLocation
+                        ? `Location attached below reply · ${cachedLocation}`
+                        : 'Visitor location attaches automatically below your reply on send'}
+                    </span>
+                  </div>
+                </div>
 
               </div>
             ) : (

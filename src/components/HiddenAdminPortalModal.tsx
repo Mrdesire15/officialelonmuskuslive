@@ -1999,7 +1999,7 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                           </span>
                           <span>{r.timeStr}</span>
                         </div>
-                        <p>{r.body}</p>
+                        <p className="whitespace-pre-wrap">{r.body}</p>
                       </div>
                     ))}
                   </div>

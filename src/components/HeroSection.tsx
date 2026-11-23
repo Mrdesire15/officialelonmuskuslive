@@ -8,13 +8,15 @@ import {
   Crown,
   HeartHandshake,
   Gift,
-  Maximize2
+  Maximize2,
+  ExternalLink
 } from 'lucide-react';
 import { ProfileData, PageId, GalleryImageData } from '../types';
 import { FAMOUS_QUOTES } from '../data/initialData';
 import { VipTier } from './RsvpModal';
 import { handleImageFallback, normalizePhotoSrc } from '../utils/photoHelper';
 import { PWAInstallButton } from './PWAInstallButton';
+import { OFFICIAL_ELON_SOCIALS, PRIMARY_ELON_X_URL } from '../data/officialSocials';
 
 interface HeroSectionProps {
   profile: ProfileData;
@@ -344,14 +346,57 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   </p>
                 </div>
 
+                {/* Official Elon Musk Social Media Platforms */}
+                <div className="mt-4 pt-3.5 border-t border-blue-900/60 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-semibold text-blue-200">Official Social Media Platforms</span>
+                    <a
+                      href={PRIMARY_ELON_X_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-white hover:text-blue-200 font-semibold transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <span>𝕏</span>
+                      <span>@elonmusk</span>
+                      <ExternalLink className="w-3 h-3 text-blue-300" />
+                    </a>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-300">
+                    {OFFICIAL_ELON_SOCIALS.filter((s) => !s.isPrimaryPersonal && s.platform === 'X').map((social, idx, arr) => (
+                      <React.Fragment key={social.id}>
+                        <a
+                          href={social.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hover:text-white hover:underline transition-colors whitespace-nowrap inline-flex items-center gap-1"
+                        >
+                          <span>{social.entityName}</span>
+                          <span className="text-blue-300 font-mono text-[10px]">{social.handle}</span>
+                        </a>
+                        {idx < arr.length - 1 && <span className="text-slate-600" aria-hidden="true">·</span>}
+                      </React.Fragment>
+                    ))}
+                  </div>
+                </div>
+
                 {/* Card Footer action */}
-                <div className="mt-5 pt-4 border-t border-blue-900/60 flex items-center justify-end text-xs">
+                <div className="mt-4 pt-3.5 border-t border-blue-900/60 flex items-center justify-between gap-3 text-xs">
+                  <a
+                    href={PRIMARY_ELON_X_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-slate-200 hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <span>Official Elon Musk X</span>
+                    <ExternalLink className="w-3 h-3 text-blue-300" />
+                  </a>
                   <button
                     onClick={() => {
                       if (onSelectPage) onSelectPage('gallery');
                       else onOpenGallery();
                     }}
-                    className="font-semibold text-blue-300 hover:text-red-300 transition-colors flex items-center gap-1 cursor-pointer"
+                    className="font-semibold text-blue-300 hover:text-red-300 transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap"
                   >
                     <span>Inspect Photo in Archive</span>
                     <ArrowRight className="w-3.5 h-3.5" />

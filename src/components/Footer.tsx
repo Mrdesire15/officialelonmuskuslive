@@ -1,6 +1,7 @@
 import React from 'react';
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp, ExternalLink } from 'lucide-react';
 import { PageId } from '../types';
+import { OFFICIAL_ELON_SOCIALS, PRIMARY_ELON_X_URL } from '../data/officialSocials';
 
 interface FooterProps {
   onOpenRsvp: () => void;
@@ -20,6 +21,9 @@ export const Footer: React.FC<FooterProps> = ({
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const primarySocial = OFFICIAL_ELON_SOCIALS.find((s) => s.isPrimaryPersonal) || OFFICIAL_ELON_SOCIALS[0];
+  const ventureSocials = OFFICIAL_ELON_SOCIALS.filter((s) => !s.isPrimaryPersonal);
 
   return (
     <footer className="relative z-10 bg-[#040a18] border-t border-blue-900/60 py-14 text-slate-400 text-xs">
@@ -46,10 +50,10 @@ export const Footer: React.FC<FooterProps> = ({
               Core Architecture
             </div>
             <ul className="space-y-1.5 text-xs text-slate-400">
-              <li>Executive Dossier & Quotes</li>
+              <li>Executive Dossier &amp; Quotes</li>
               <li>6 Frontier Tech Ventures</li>
               <li>Tesla Flying Roadster Flight Lab</li>
-              <li>TSLA Equity & Dividend Desk</li>
+              <li>TSLA Equity &amp; Dividend Desk</li>
             </ul>
 
             <div className="pt-3 border-t border-blue-900/50 space-y-1">
@@ -101,6 +105,54 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
           </div>
 
+        </div>
+
+        {/* Official Elon Musk & Venture Social Media Platforms */}
+        <div className="pt-8 border-t border-blue-900/50 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="font-display font-bold text-white text-sm tracking-wide">
+                Official Elon Musk Social Media Platforms
+              </h3>
+              <p className="text-[11px] text-slate-400">
+                Verified direct channels for Elon Musk personal updates and executive company broadcasts.
+              </p>
+            </div>
+            <a
+              href={PRIMARY_ELON_X_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600/20 hover:bg-blue-600/35 border border-blue-400/50 text-white font-semibold text-xs transition-colors whitespace-nowrap shrink-0"
+            >
+              <span className="font-display font-black text-blue-200">𝕏</span>
+              <span>{primarySocial.entityName} · {primarySocial.handle}</span>
+              <ExternalLink className="w-3.5 h-3.5 text-blue-300" />
+            </a>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {ventureSocials.map((social) => (
+              <a
+                key={social.id}
+                href={social.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-3 rounded-xl bg-[#071226] hover:bg-[#0b1b3a] border border-blue-900/60 hover:border-blue-500/60 transition-colors flex items-center justify-between gap-3 group"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-white group-hover:text-blue-200 truncate">
+                    <span>{social.entityName}</span>
+                    <span className="text-slate-500">·</span>
+                    <span className="text-blue-300 font-mono text-[11px]">{social.platform}</span>
+                  </div>
+                  <div className="text-[11px] text-slate-400 truncate font-mono">
+                    {social.handle}
+                  </div>
+                </div>
+                <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-300 shrink-0" />
+              </a>
+            ))}
+          </div>
         </div>
 
         <div className="pt-8 border-t border-blue-900/50 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">

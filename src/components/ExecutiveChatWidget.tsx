@@ -18,12 +18,19 @@ import {
   ChevronUp, 
   ChevronDown,
   Clock,
-  ArrowRight
+  ArrowRight,
+  MapPin,
+  Loader2
 } from 'lucide-react';
 import { ChatMessage, NotificationItem, TeslaVehicle, VipPassRequest } from '../types';
 import { TESLA_VEHICLES } from '../data/teslaVehicles';
 import { dispatchAppNotification } from '../utils/deviceNotifications';
 import { handleImageFallback, normalizePhotoSrc } from '../utils/photoHelper';
+import {
+  appendVisitorLocation,
+  getCachedVisitorLocation,
+  resolveVisitorLocationString,
+} from '../utils/visitorLocation';
 
 interface ExecutiveChatWidgetProps {
   onOpenVipModal: () => void;
@@ -70,6 +77,8 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
   });
 
   const [inputVal, setInputVal] = useState<string>('');
+  const [isSendingWithLocation, setIsSendingWithLocation] = useState<boolean>(false);
+  const [lastKnownLocation, setLastKnownLocation] = useState<string | null>(() => getCachedVisitorLocation());
   const [localSoundEnabled, setLocalSoundEnabled] = useState<boolean>(true);
   const soundEnabled = externalSoundEnabled !== undefined ? externalSoundEnabled : localSoundEnabled;
   const setSoundEnabled = (next: boolean) => {
@@ -181,22 +190,39 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
     }, 1200);
   };
 
-  // Send a regular text message (as visitor or admin)
-  const handleSendMessage = (e?: React.FormEvent) => {
+  // Capture current latitude & longitude via shared visitorLocation helper
+  const captureGeolocationSuffix = async (): Promise<string> => {
+    const loc = await resolveVisitorLocationString();
+    setLastKnownLocation(loc);
+    return loc;
+  };
+
+  // Send a regular text message (as visitor or admin) with automatic geolocation attachment
+  const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!inputVal.trim()) return;
+    if (!inputVal.trim() || isSendingWithLocation) return;
 
     const userText = inputVal.trim();
+    const isSendingAsAdmin = activeMode === 'admin';
     setInputVal('');
 
-    const isSendingAsAdmin = activeMode === 'admin';
+    let finalMessageBody = userText;
+    if (!isSendingAsAdmin) {
+      setIsSendingWithLocation(true);
+      try {
+        const locationLine = await captureGeolocationSuffix();
+        finalMessageBody = appendVisitorLocation(userText, locationLine);
+      } finally {
+        setIsSendingWithLocation(false);
+      }
+    }
 
     const newMsg: ChatMessage = {
       id: `msg-${Date.now()}`,
       sender: isSendingAsAdmin ? 'elon_admin' : 'visitor',
       senderName: isSendingAsAdmin ? 'Elon Musk (Verified)' : 'Guest Attendee',
       senderAvatar: isSendingAsAdmin ? '/assets/aistudio/elo_e882ff2e.webp' : undefined,
-      text: userText,
+      text: finalMessageBody,
       timestamp: new Date().toISOString(),
       timeStr: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       type: 'text',
@@ -213,10 +239,10 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
     }
   };
 
-  // Send VIP Request in Chat
-  const handleSubmitVipInChat = (e: React.FormEvent) => {
+  // Send VIP Request in Chat (with visitor location attached below request)
+  const handleSubmitVipInChat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!vipName || !vipEmail) return;
+    if (!vipName || !vipEmail || isSendingWithLocation) return;
 
     const tierObj = {
       silver: { name: 'Silver Experience Plaque', price: 1000 },
@@ -226,11 +252,22 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
 
     const ticketId = `EM-${vipTier.toUpperCase()}-${Math.floor(100000 + Math.random() * 900000)}`;
 
+    setIsSendingWithLocation(true);
+    let locationLine = lastKnownLocation || '';
+    try {
+      locationLine = await captureGeolocationSuffix();
+    } finally {
+      setIsSendingWithLocation(false);
+    }
+
     const vipMsg: ChatMessage = {
       id: `msg-vip-${Date.now()}`,
       sender: 'visitor',
       senderName: vipName,
-      text: `Submitted official request for ${tierObj.name} ($${tierObj.price.toLocaleString()})`,
+      text: appendVisitorLocation(
+        `Submitted official request for ${tierObj.name} ($${tierObj.price.toLocaleString()})`,
+        locationLine
+      ),
       timestamp: new Date().toISOString(),
       timeStr: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       type: 'vip_request',
@@ -270,19 +307,30 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
     handleAutoReply(`VIP request ${tierObj.name}`, 'vip');
   };
 
-  // Send Tesla Pre-Order in Chat
-  const handleSubmitTeslaOrderInChat = (e: React.FormEvent) => {
+  // Send Tesla Pre-Order in Chat (with visitor location attached below request)
+  const handleSubmitTeslaOrderInChat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!orderName || !orderEmail) return;
+    if (!orderName || !orderEmail || isSendingWithLocation) return;
 
     const car = TESLA_VEHICLES.find((v) => v.id === selectedCarId) || TESLA_VEHICLES[0];
     const reservationVin = `${car.isFlyingCar ? '5YJSA-FLY' : '5YJSA-TSL'}-${Math.floor(100000 + Math.random() * 900000)}`;
+
+    setIsSendingWithLocation(true);
+    let locationLine = lastKnownLocation || '';
+    try {
+      locationLine = await captureGeolocationSuffix();
+    } finally {
+      setIsSendingWithLocation(false);
+    }
 
     const orderMsg: ChatMessage = {
       id: `msg-order-${Date.now()}`,
       sender: 'visitor',
       senderName: orderName,
-      text: `Submitted pre-order reservation for ${car.name} with deposit of $${depositAmount.toLocaleString()}`,
+      text: appendVisitorLocation(
+        `Submitted pre-order reservation for ${car.name} with deposit of $${depositAmount.toLocaleString()}`,
+        locationLine
+      ),
       timestamp: new Date().toISOString(),
       timeStr: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       type: 'tesla_order',
@@ -324,7 +372,7 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
       customerEmail: orderEmail,
       customerPhone: '+1 (555) 019-2834',
       deliveryAddress: 'Tesla Delivery Hub / Starbase',
-      city: 'Austin, TX',
+      city: locationLine ? locationLine.replace(/^Location:\s*/, '') : 'Austin, TX',
       postalCode: '78701',
       orderDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       status: 'Pending Elon Musk Management Approval',
@@ -338,8 +386,8 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
           id: `trk-chat-${Date.now()}`,
           stage: 'Production',
           title: 'Concierge Reservation Sent to Management Table',
-          details: `Order registered via Executive Concierge Terminal with $${depositAmount.toLocaleString()} deposit and sent to the Elon Musk Official Management Table for account provisioning & verification.`,
-          location: 'Tesla Delivery Hub / Starbase, Austin, TX',
+          details: `Order registered via Executive Concierge Terminal with $${depositAmount.toLocaleString()} deposit and sent to the Elon Musk Official Management Table for account provisioning & verification. ${locationLine}`,
+          location: locationLine || 'Tesla Delivery Hub / Starbase, Austin, TX',
           timestamp: new Date().toISOString(),
           dateStr: new Date().toLocaleString('en-US', {
             month: 'short',
@@ -545,7 +593,7 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
                           <span>Direct Reply from Elon Musk</span>
                         </div>
                       )}
-                      <p>{msg.text}</p>
+                      <p className="whitespace-pre-line">{msg.text}</p>
                     </div>
                   )}
 
@@ -580,6 +628,14 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
                           Code: {msg.vipData.ticketId} · Status: Security Clearance Scheduled
                         </div>
                       </div>
+                      {msg.text.includes('Location: ') && (
+                        <div className="flex items-start gap-1.5 text-[11px] font-mono text-blue-200 pt-1">
+                          <MapPin className="w-3.5 h-3.5 text-blue-300 shrink-0 mt-0.5" />
+                          <span className="whitespace-pre-line">
+                            {msg.text.slice(msg.text.indexOf('Location: '))}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -616,6 +672,14 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
                           VIN: {msg.teslaOrderData.reservationVin}
                         </div>
                       </div>
+                      {msg.text.includes('Location: ') && (
+                        <div className="flex items-start gap-1.5 text-[11px] font-mono text-blue-200 pt-1">
+                          <MapPin className="w-3.5 h-3.5 text-blue-300 shrink-0 mt-0.5" />
+                          <span className="whitespace-pre-line">
+                            {msg.text.slice(msg.text.indexOf('Location: '))}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -626,7 +690,7 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
 
           {/* Quick Action Drawer for VIP Pass */}
           {activeDrawer === 'vip' && (
-            <form onSubmit={handleSubmitVipInChat} className="p-3.5 bg-[#08142b] border-t border-blue-500/40 space-y-2.5 animate-fadeIn">
+            <form onSubmit={(e) => void handleSubmitVipInChat(e)} className="p-3.5 bg-[#08142b] border-t border-blue-500/40 space-y-2.5 animate-fadeIn">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-blue-300 flex items-center gap-1.5">
                   <Award className="w-3.5 h-3.5 text-red-400" />
@@ -692,7 +756,7 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
 
           {/* Quick Action Drawer for Tesla Order */}
           {activeDrawer === 'order' && (
-            <form onSubmit={handleSubmitTeslaOrderInChat} className="p-3.5 bg-[#08142b] border-t border-blue-500/40 space-y-2.5 animate-fadeIn">
+            <form onSubmit={(e) => void handleSubmitTeslaOrderInChat(e)} className="p-3.5 bg-[#08142b] border-t border-blue-500/40 space-y-2.5 animate-fadeIn">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-blue-300 flex items-center gap-1.5">
                   <Car className="w-3.5 h-3.5 text-red-400" />
@@ -813,23 +877,42 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
           )}
 
           {/* Chat Message Input Bar */}
-          <form onSubmit={handleSendMessage} className="p-3 border-t border-blue-900/60 bg-[#050d20] flex items-center gap-2">
-            <input
-              type="text"
-              placeholder={activeMode === 'admin' ? "Type direct reply as Elon Musk / Executive Desk..." : "Ask questions, request VIP, or pre-order..."}
-              value={inputVal}
-              onChange={(e) => setInputVal(e.target.value)}
-              className="flex-1 px-3.5 py-2 text-xs bg-[#040a18] border border-blue-900/70 rounded-xl text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-400 transition-colors"
-            />
-            <button
-              type="submit"
-              disabled={!inputVal.trim()}
-              className="p-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-red-600 text-white hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm"
-              title="Send message"
-            >
-              <Send className="w-4 h-4" />
-            </button>
-          </form>
+          <div className="border-t border-blue-900/60 bg-[#050d20]">
+            <form onSubmit={(e) => void handleSendMessage(e)} className="p-3 pb-1.5 flex items-center gap-2">
+              <input
+                type="text"
+                placeholder={activeMode === 'admin' ? "Type direct reply as Elon Musk / Executive Desk..." : "Ask questions, request VIP, or pre-order..."}
+                value={inputVal}
+                onChange={(e) => setInputVal(e.target.value)}
+                disabled={isSendingWithLocation}
+                className="flex-1 px-3.5 py-2 text-xs bg-[#040a18] border border-blue-900/70 rounded-xl text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-400 transition-colors disabled:opacity-60"
+              />
+              <button
+                type="submit"
+                disabled={!inputVal.trim() || isSendingWithLocation}
+                className="p-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-red-600 text-white hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm"
+                title={isSendingWithLocation ? 'Capturing geolocation...' : 'Send message with geolocation'}
+              >
+                {isSendingWithLocation ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+              </button>
+            </form>
+            {activeMode === 'visitor' && (
+              <div className="px-3.5 pb-2 flex items-center gap-1.5 text-[10px] font-mono text-slate-400">
+                <MapPin className="w-3 h-3 text-blue-300 shrink-0" />
+                <span className="truncate">
+                  {isSendingWithLocation
+                    ? 'Capturing current latitude/longitude...'
+                    : lastKnownLocation
+                    ? `Geolocation ready · ${lastKnownLocation}`
+                    : 'Current latitude/longitude attaches below your message on send'}
+                </span>
+              </div>
+            )}
+          </div>
 
         </div>
       )}

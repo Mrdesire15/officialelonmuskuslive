@@ -164,7 +164,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 ELON MUSK
               </span>
               <span className="hidden min-[430px]:block text-[9px] sm:text-[10px] font-mono tracking-normal sm:tracking-wider text-blue-300/90 whitespace-nowrap">
-                Executive Command · USA
+                Executive Command · Worldwide
               </span>
             </div>
           </button>
