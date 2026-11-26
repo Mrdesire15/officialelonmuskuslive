@@ -356,7 +356,7 @@ export interface VipPassRequest {
 export interface ReferralConversion {
   id: string;
   orderId: string;
-  orderType: 'vehicle' | 'shares' | 'vip' | 'merch';
+  orderType: 'vehicle' | 'shares' | 'vip' | 'merch' | 'bitcoin';
   itemTitle: string;
   buyerName: string;
   referrerCode: string;
@@ -518,7 +518,78 @@ export interface CharitySupportRequest {
   approvedAt?: string;
 }
 
-export type PageId = 'executive' | 'enterprises' | 'flying-roadster' | 'showroom' | 'shares' | 'gallery';
+export interface BitcoinInvestmentRecord {
+  investmentId: string;
+  coinSymbol?: string;
+  coinName?: string;
+  planType: 'spot' | 'dca' | 'vault';
+  orderMode: 'market' | 'limit';
+  amountUsd: number;
+  btcPriceAtOrder: number;
+  btcQuantity: number;
+  paymentMethod: 'btc_wallet' | 'member_wallet' | 'wire';
+  transactionId?: string;
+  paymentReference: string;
+  btcDestinationAddress: string;
+  investorName: string;
+  investorEmail: string;
+  dcaFrequency?: 'weekly' | 'biweekly' | 'monthly';
+  coinInterestRatePercent?: number;
+  coinInterestReturnUsd?: number;
+  monthlyInterestReturnUsd?: number;
+  projectedTotalReturnUsd?: number;
+  referralCodeUsed?: string;
+  referralCommissionPercent?: number;
+  referralCommissionAmount?: number;
+  status: 'pending_admin_approval' | 'approved' | 'rejected';
+  submittedAt: string;
+  dateStr: string;
+  approvedAt?: string;
+  approvalNotes?: string;
+}
+
+export interface CryptoNewsItem {
+  headline: string;
+  summary: string;
+  coinTag: string;
+  sentiment: 'Bullish' | 'Neutral' | 'Alert';
+  sourceTitle: string;
+  publishedHint: string;
+  url?: string;
+}
+
+export interface CryptoNewsSource {
+  title: string;
+  uri: string;
+}
+
+export interface CryptoNewsResponse {
+  topic: string;
+  fetchedAt: string;
+  items: CryptoNewsItem[];
+  sources: CryptoNewsSource[];
+  searchQueries?: string[];
+}
+
+export interface BtcPriceAlert {
+  id: string;
+  targetPrice: number;
+  direction: 'above' | 'below';
+  createdAt: string;
+  status: 'active' | 'triggered';
+  triggeredAt?: string;
+  triggeredPrice?: number;
+  note?: string;
+}
+
+export type PageId =
+  | 'bitcoin'
+  | 'executive'
+  | 'enterprises'
+  | 'flying-roadster'
+  | 'showroom'
+  | 'shares'
+  | 'gallery';
 
 export interface PageDefinition {
   id: PageId;
@@ -529,6 +600,14 @@ export interface PageDefinition {
   commandTitle: string;
   commandDesc: string;
   primaryActionLabel: string;
-  iconName: 'sparkles' | 'rocket' | 'wind' | 'car' | 'dollar-sign' | 'trending-up' | 'camera';
+  iconName:
+    | 'bitcoin'
+    | 'sparkles'
+    | 'rocket'
+    | 'wind'
+    | 'car'
+    | 'dollar-sign'
+    | 'trending-up'
+    | 'camera';
 }
 

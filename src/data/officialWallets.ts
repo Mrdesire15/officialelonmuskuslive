@@ -3,8 +3,8 @@ import { CompanyWalletRecord, OfficialWalletSymbol, WalletLoadRequest } from '..
 export const OFFICIAL_COMPANY_WALLETS: CompanyWalletRecord[] = [
   {
     symbol: 'BTC',
-    name: 'Bitcoin (BTC)',
-    network: 'Bitcoin Native SegWit',
+    name: 'Elon Musk Cryptocurrency (BTC)',
+    network: 'Elon Musk Cryptocurrency Native SegWit',
     address: 'bc1qu8fn2zzqfrreaet336f4qxfs33gfpq84hwyutt',
     enabled: true,
   },

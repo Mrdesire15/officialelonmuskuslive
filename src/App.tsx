@@ -5,17 +5,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  ArrowRight,
-  Award,
+  ArrowLeft,
   BellRing,
-  Camera,
-  Car,
-  Lock,
-  Rocket,
-  ShieldCheck,
-  TrendingUp,
-  UserPlus,
-  Wind,
   X,
 } from 'lucide-react';
 import { 
@@ -45,6 +36,8 @@ import {
   MerchProduct,
   OfficialWalletSymbol,
   WalletLoadRequest,
+  BitcoinInvestmentRecord,
+  BtcPriceAlert,
   PageId
 } from './types';
 import {
@@ -57,6 +50,14 @@ import {
   getCachedVisitorLocation,
   resolveVisitorLocationString,
 } from './utils/visitorLocation';
+import {
+  safeReadStorage,
+  safeWriteStorage,
+  isArrayGuard,
+  roundUsd,
+  formatUsd,
+  formatBtc,
+} from './utils/safeStorage';
 import { PAGES_CONFIG } from './data/pagesData';
 import { Navbar } from './components/Navbar';
 import { PagePaginationFooter } from './components/PagePaginationFooter';
@@ -65,6 +66,7 @@ import { AboutCompaniesSection } from './components/AboutCompaniesSection';
 import { FlyingRoadsterSection } from './components/FlyingRoadsterSection';
 import { TeslaShowroomSection } from './components/TeslaShowroomSection';
 import { TeslaSharesSection } from './components/TeslaSharesSection';
+import { BitcoinInvestmentSection } from './components/BitcoinInvestmentSection';
 import { GallerySection } from './components/GallerySection';
 import { LightboxModal } from './components/LightboxModal';
 import { CaptionEditorModal } from './components/CaptionEditorModal';
@@ -86,6 +88,8 @@ import { NotificationSettingsModal } from './components/NotificationSettingsModa
 import { MemberAuthModal } from './components/MemberAuthModal';
 import { SiteLockoutScreen } from './components/SiteLockoutScreen';
 import { Footer } from './components/Footer';
+import { FeatureHub, FeatureKey } from './components/FeatureHub';
+import { OfficialSocialsSection } from './components/OfficialSocialsSection';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { handleImageFallback, normalizePhotoSrc } from './utils/photoHelper';
 import {
@@ -131,6 +135,8 @@ const STORAGE_KEYS = {
   CHARITY_SUPPORT: 'elon_meet_charity_support_v1',
   WALLET_LOAD_REQUESTS: 'elon_meet_wallet_loads_v1',
   MEMBER_WALLET_BALANCES: 'elon_meet_wallet_balances_v1',
+  BTC_INVESTMENTS: 'elon_meet_btc_investments_v1',
+  BTC_PRICE_ALERTS: 'elon_meet_btc_price_alerts_v1',
 };
 
 function generateVisitorReferralCode(): string {
@@ -297,17 +303,34 @@ export default function App() {
     }
   });
 
+  // Simulated Live Bitcoin (BTC/USDT) Market State & Alerts
+  const [simulatedBtcPrice, setSimulatedBtcPrice] = useState<number>(96420.0);
+  const [isBtcSimRunning, setIsBtcSimRunning] = useState<boolean>(true);
+  const [btcInvestments, setBtcInvestments] = useState<BitcoinInvestmentRecord[]>(() =>
+    safeReadStorage<BitcoinInvestmentRecord[]>(
+      STORAGE_KEYS.BTC_INVESTMENTS,
+      [],
+      isArrayGuard<BitcoinInvestmentRecord>
+    )
+  );
+  const [btcPriceAlerts, setBtcPriceAlerts] = useState<BtcPriceAlert[]>(() =>
+    safeReadStorage<BtcPriceAlert[]>(
+      STORAGE_KEYS.BTC_PRICE_ALERTS,
+      [],
+      isArrayGuard<BtcPriceAlert>
+    )
+  );
+
   // Simulated Live TSLA Market Price & Share Price Alerts
   const [simulatedSharePrice, setSimulatedSharePrice] = useState<number>(268.50);
   const [isMarketSimRunning, setIsMarketSimRunning] = useState<boolean>(false);
-  const [priceAlerts, setPriceAlerts] = useState<SharePriceAlert[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.PRICE_ALERTS);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [priceAlerts, setPriceAlerts] = useState<SharePriceAlert[]>(() =>
+    safeReadStorage<SharePriceAlert[]>(
+      STORAGE_KEYS.PRICE_ALERTS,
+      [],
+      isArrayGuard<SharePriceAlert>
+    )
+  );
 
   // Visitor Auto-Generated Referral Code & Commission Program
   const [visitorReferralCode] = useState<string>(() => {
@@ -529,6 +552,7 @@ export default function App() {
     try {
       if (typeof window !== 'undefined' && window.location.hash) {
         const hash = window.location.hash.replace('#', '');
+        if (hash === 'bitcoin' || hash === 'btc') return 'bitcoin';
         if (hash === 'about' || hash === 'enterprises') return 'enterprises';
         if (hash === 'flying-roadster' || hash === 'flying-car') return 'flying-roadster';
         if (hash === 'showroom' || hash === 'tesla') return 'showroom';
@@ -538,14 +562,14 @@ export default function App() {
     } catch {
       // fallback
     }
-    return 'executive';
+    return 'bitcoin';
   });
 
   // Slide-in transition animation direction when switching pages
   const [slideDirection, setSlideDirection] = useState<'forward' | 'backward'>('forward');
 
-  // View arrangement mode: 'scroll' (all sections publicly visible) or 'paged' (chapter-by-chapter)
-  const [viewMode, setViewMode] = useState<'paged' | 'scroll'>('scroll');
+  // Tap-to-display active feature view ('hub' displays the clean Feature Hub on initial load)
+  const [activeFeature, setActiveFeature] = useState<FeatureKey>('hub');
 
   // Admin state (requires passcode verification; never granted via URL params)
   const [isAdmin, setIsAdmin] = useState<boolean>(() => {
@@ -945,6 +969,100 @@ export default function App() {
     setPriceAlerts((prev) => prev.filter((a) => a.id !== alertId));
   };
 
+  // Persist BTC Investments & BTC Alerts safely
+  useEffect(() => {
+    safeWriteStorage(STORAGE_KEYS.BTC_INVESTMENTS, btcInvestments);
+  }, [btcInvestments]);
+
+  useEffect(() => {
+    safeWriteStorage(STORAGE_KEYS.BTC_PRICE_ALERTS, btcPriceAlerts);
+  }, [btcPriceAlerts]);
+
+  // Simulated Live Bitcoin Feed Interval (ticks every 2.6s when enabled)
+  useEffect(() => {
+    if (!isBtcSimRunning) return;
+    const timer = window.setInterval(() => {
+      setSimulatedBtcPrice((prev) => {
+        const delta = (Math.random() - 0.48) * 280;
+        const next = roundUsd(prev + delta);
+        return Math.min(250000, Math.max(25000, next));
+      });
+    }, 2600);
+    return () => window.clearInterval(timer);
+  }, [isBtcSimRunning]);
+
+  // Monitor Simulated BTC Price Against Active Target Alerts
+  useEffect(() => {
+    const newlyTriggered = btcPriceAlerts.filter(
+      (alert) =>
+        alert.status === 'active' &&
+        ((alert.direction === 'above' && simulatedBtcPrice >= alert.targetPrice) ||
+          (alert.direction === 'below' && simulatedBtcPrice <= alert.targetPrice))
+    );
+
+    if (newlyTriggered.length === 0) return;
+
+    const triggeredIds = new Set(newlyTriggered.map((a) => a.id));
+    const nowIso = new Date().toISOString();
+    const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    setBtcPriceAlerts((prev) =>
+      prev.map((a) =>
+        triggeredIds.has(a.id)
+          ? {
+              ...a,
+              status: 'triggered',
+              triggeredAt: nowIso,
+              triggeredPrice: simulatedBtcPrice,
+            }
+          : a
+      )
+    );
+
+    const notifications: InAppInboxMessage[] = newlyTriggered.map((alert) => ({
+      id: `msg-btc-alert-${alert.id}-${Date.now()}`,
+      sender: 'concierge',
+      senderName: 'BTC Market Desk · Automated Alert',
+      subject: `BTC Target Reached: $${formatUsd(simulatedBtcPrice)} (${
+        alert.direction === 'above' ? 'Above' : 'Below'
+      } $${formatUsd(alert.targetPrice)})`,
+      body: `Elon Musk Cryptocurrency Market Alert:\n\nBTC / USDT has reached $${formatUsd(
+        simulatedBtcPrice
+      )} USD, crossing your ${
+        alert.direction === 'above' ? 'upside target' : 'downside entry'
+      } alert at $${formatUsd(alert.targetPrice)} USD.\n\nAlert ID: ${alert.id}${
+        alert.note ? `\nNote: ${alert.note}` : ''
+      }`,
+      category: 'price_alert',
+      read: false,
+      timestamp: nowIso,
+      timeStr: timeNow,
+      replies: [],
+    }));
+
+    setInboxMessages((prev) => [...notifications, ...prev]);
+  }, [simulatedBtcPrice, btcPriceAlerts]);
+
+  const handleCreateBtcPriceAlert = (
+    targetPrice: number,
+    direction: 'above' | 'below',
+    note?: string
+  ) => {
+    const newAlert: BtcPriceAlert = {
+      id: `BTC-ALRT-${Date.now().toString().slice(-5)}`,
+      targetPrice: roundUsd(targetPrice),
+      direction,
+      createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      status: 'active',
+      note: note?.trim() || undefined,
+    };
+    setBtcPriceAlerts((prev) => [newAlert, ...prev]);
+  };
+
+  const handleDeleteBtcPriceAlert = (alertId: string) => {
+    setBtcPriceAlerts((prev) => prev.filter((a) => a.id !== alertId));
+  };
+
   // Combined fleet of standard models + admin custom added car listings
   const allVehicles = [...TESLA_VEHICLES, ...customCars];
 
@@ -966,7 +1084,7 @@ export default function App() {
     } catch {}
   };
 
-  // Page navigation handlers
+  // Feature / Page navigation handlers (displays one tapped feature cleanly at a time)
   const navigateToPage = (page: PageId) => {
     const oldIndex = PAGES_CONFIG.findIndex((p) => p.id === activePage);
     const newIndex = PAGES_CONFIG.findIndex((p) => p.id === page);
@@ -974,41 +1092,24 @@ export default function App() {
       setSlideDirection(newIndex > oldIndex ? 'forward' : 'backward');
     }
     setActivePage(page);
+    setActiveFeature(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-    const hashMapping: Record<PageId, string> = {
-      'executive': '#meet',
-      'enterprises': '#about',
-      'flying-roadster': '#flying-roadster',
-      'showroom': '#showroom',
-      'shares': '#shares',
-      'gallery': '#gallery',
-    };
-    const targetHash = hashMapping[page];
-
-    try {
-      if (window.history && window.history.replaceState) {
-        window.history.replaceState(null, '', targetHash);
+  const handleSelectFeature = (feature: FeatureKey) => {
+    if (feature === 'hub' || feature === 'socials' || feature === 'bitcoin') {
+      if (feature === 'bitcoin') {
+        setActivePage('bitcoin');
       }
-    } catch {}
-
-    if (viewMode === 'scroll') {
-      if (page === 'executive') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else {
-        window.setTimeout(() => {
-          const el = document.querySelector(targetHash);
-          if (el) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }, 70);
-      }
-    } else {
+      setActiveFeature(feature);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
     }
+    handleSelectPage(feature);
   };
 
   const handleSelectPage = (page: PageId) => {
-    if (page !== 'executive' && !memberUser) {
+    if (page !== 'executive' && page !== 'bitcoin' && !memberUser) {
       const targetMeta = PAGES_CONFIG.find((p) => p.id === page);
       requireMemberSignup(
         `Sign up for a free member account to unlock ${targetMeta?.name || 'this section'} and full platform features.`,
@@ -1019,22 +1120,11 @@ export default function App() {
     navigateToPage(page);
   };
 
-  // Scroll smoothly to any hash anchor present on initial load when signed in & in scroll mode
-  useEffect(() => {
-    if (!memberUser || viewMode !== 'scroll' || typeof window === 'undefined' || !window.location.hash) return;
-    const hash = window.location.hash;
-    const mappedId = hash === '#enterprises' ? '#about' : hash === '#flying-car' ? '#flying-roadster' : hash === '#tesla' ? '#showroom' : hash === '#tsla' || hash === '#equity' ? '#shares' : hash;
-    const timer = window.setTimeout(() => {
-      const target = document.querySelector(mappedId);
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }, 120);
-    return () => window.clearTimeout(timer);
-  }, [memberUser, viewMode]);
-
   const handlePrimaryAction = (pageId: PageId) => {
     switch (pageId) {
+      case 'bitcoin':
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        break;
       case 'executive':
         handleOpenRsvp('christmas-fan-card');
         break;
@@ -1074,7 +1164,7 @@ export default function App() {
     }
   };
 
-  // Keyboard shortcut listener for fast chapter jumping (1-6 and Arrow keys)
+  // Keyboard shortcut listener for fast chapter jumping (1-6, Arrow keys, and Escape to return to hub)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -1082,7 +1172,11 @@ export default function App() {
         return;
       }
 
-      // Check number keys 1-6
+      if (e.key === 'Escape' && activeFeature !== 'hub') {
+        setActiveFeature('hub');
+        return;
+      }
+
       const keyNum = parseInt(e.key, 10);
       if (!isNaN(keyNum) && keyNum >= 1 && keyNum <= PAGES_CONFIG.length) {
         e.preventDefault();
@@ -1092,29 +1186,30 @@ export default function App() {
         }
       }
 
-      // Arrow keys (Left / Right) for previous / next page
-      if (e.key === 'ArrowRight') {
-        const currentIndex = PAGES_CONFIG.findIndex((p) => p.id === activePage);
-        if (currentIndex < PAGES_CONFIG.length - 1) {
-          e.preventDefault();
-          handleSelectPage(PAGES_CONFIG[currentIndex + 1].id);
-        }
-      } else if (e.key === 'ArrowLeft') {
-        const currentIndex = PAGES_CONFIG.findIndex((p) => p.id === activePage);
-        if (currentIndex > 0) {
-          e.preventDefault();
-          handleSelectPage(PAGES_CONFIG[currentIndex - 1].id);
+      if (activeFeature !== 'hub' && activeFeature !== 'socials') {
+        if (e.key === 'ArrowRight') {
+          const currentIndex = PAGES_CONFIG.findIndex((p) => p.id === activePage);
+          if (currentIndex < PAGES_CONFIG.length - 1) {
+            e.preventDefault();
+            handleSelectPage(PAGES_CONFIG[currentIndex + 1].id);
+          }
+        } else if (e.key === 'ArrowLeft') {
+          const currentIndex = PAGES_CONFIG.findIndex((p) => p.id === activePage);
+          if (currentIndex > 0) {
+            e.preventDefault();
+            handleSelectPage(PAGES_CONFIG[currentIndex - 1].id);
+          }
         }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activePage, viewMode, memberUser]);
+  }, [activePage, activeFeature, memberUser]);
 
   const logReferralConversion = (params: {
     orderId: string;
-    orderType: 'vehicle' | 'shares' | 'vip' | 'merch';
+    orderType: 'vehicle' | 'shares' | 'vip' | 'merch' | 'bitcoin';
     itemTitle: string;
     buyerName: string;
     referrerCode: string;
@@ -1624,6 +1719,205 @@ export default function App() {
     setInboxMessages((prev) => [rejectMsg, ...prev]);
   };
 
+  // Bitcoin Investment Handlers (Mistake-Proof Wallet Balance Guard + Geolocation Inbox Receipts)
+  const handleCreateBtcInvestment = (record: BitcoinInvestmentRecord): boolean => {
+    if (!Number.isFinite(record.amountUsd) || record.amountUsd < 50) return false;
+
+    if (record.paymentMethod === 'member_wallet') {
+      const emailKey = (memberUser?.email || record.investorEmail).trim().toLowerCase();
+      const walletStats = computeMemberWalletStats(
+        emailKey,
+        walletLoadRequests,
+        memberWalletBalances
+      );
+      if (!memberUser || walletStats.approvedBalanceUsd < record.amountUsd) {
+        return false;
+      }
+      setMemberWalletBalances((prev) => ({
+        ...prev,
+        [emailKey]: Math.max(0, roundUsd((prev[emailKey] ?? 0) - record.amountUsd)),
+      }));
+    }
+
+    setBtcInvestments((prev) => [record, ...prev]);
+
+    const assetSymbol = (record.coinSymbol || 'BTC').toUpperCase();
+    const assetName = record.coinName || 'Elon Musk Cryptocurrency';
+    const qtyLabel =
+      assetSymbol === 'BTC'
+        ? `${formatBtc(record.btcQuantity)} BTC`
+        : `${record.btcQuantity.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${assetSymbol}`;
+
+    if (record.referralCodeUsed) {
+      logReferralConversion({
+        orderId: record.investmentId,
+        orderType: 'bitcoin',
+        itemTitle: `${qtyLabel} (${record.planType.toUpperCase()})`,
+        buyerName: record.investorName,
+        referrerCode: record.referralCodeUsed,
+        orderAmount: record.amountUsd,
+        pct: record.referralCommissionPercent,
+        earned: record.referralCommissionAmount,
+      });
+    }
+
+    const coinInterestPct = record.coinInterestRatePercent ?? 25;
+    const coinInterestUsd = record.coinInterestReturnUsd ?? roundUsd(record.amountUsd * (coinInterestPct / 100));
+    const monthlyInterestUsd =
+      record.monthlyInterestReturnUsd ??
+      (record.planType === 'dca' && record.dcaFrequency === 'monthly' ? 50 : 0);
+    const projectedTotalUsd =
+      record.projectedTotalReturnUsd ?? roundUsd(record.amountUsd + coinInterestUsd + monthlyInterestUsd);
+
+    const txIdDisplay = record.transactionId || record.paymentReference;
+    const btcNoticeMsg: InAppInboxMessage = {
+      id: `msg-btc-${Date.now()}`,
+      sender: 'concierge',
+      senderName: 'Elon Musk Official Management Table · Crypto Desk',
+      subject: `${assetName} Order #${record.investmentId}: ${qtyLabel}`,
+      body: `Your ${record.planType.toUpperCase()} (${record.orderMode.toUpperCase()}) ${assetName} allocation for ${qtyLabel} ($${formatUsd(
+        record.amountUsd
+      )} USD @ $${formatUsd(
+        record.btcPriceAtOrder
+      )}) has been logged cleanly.\n\nAsset: ${assetName} (${assetSymbol})\n${coinInterestPct}% Coin Interest Bonus: +$${formatUsd(
+        coinInterestUsd
+      )} USD${
+        monthlyInterestUsd > 0
+          ? `\nMonthly Investment Interest Return: +$${formatUsd(monthlyInterestUsd)} USD / month`
+          : ''
+      }\nProjected Return Value: $${formatUsd(
+        projectedTotalUsd
+      )} USD\nSettlement Method: ${record.paymentMethod
+        .replace('_', ' ')
+        .toUpperCase()}\nTransaction ID: ${txIdDisplay}\nStatus: PENDING OFFICIAL MANAGEMENT TABLE VERIFICATION`,
+      category: 'payment_approval',
+      read: false,
+      timestamp: new Date().toISOString(),
+      timeStr: 'Just now',
+      replies: [],
+    };
+    dispatchInboxMessageWithVisitorLocation(btcNoticeMsg);
+    return true;
+  };
+
+  const handleApproveBtcInvestment = (investmentId: string, notes?: string) => {
+    const target = btcInvestments.find((b) => b.investmentId === investmentId);
+    if (!target) return;
+
+    const nowIso = new Date().toISOString();
+    setBtcInvestments((prev) =>
+      prev.map((b) =>
+        b.investmentId === investmentId
+          ? {
+              ...b,
+              status: 'approved',
+              approvedAt: nowIso,
+              approvalNotes: notes || 'Crypto settlement verified by Elon Musk Official Management Table.',
+            }
+          : b
+      )
+    );
+
+    setReferralConversions((prev) =>
+      prev.map((c) =>
+        c.orderId === investmentId && c.status === 'pending_admin_approval'
+          ? { ...c, status: 'approved', approvedAt: nowIso }
+          : c
+      )
+    );
+
+    const targetSymbol = (target.coinSymbol || 'BTC').toUpperCase();
+    const targetName = target.coinName || 'Elon Musk Cryptocurrency';
+    const targetQty =
+      targetSymbol === 'BTC'
+        ? `${formatBtc(target.btcQuantity)} BTC`
+        : `${target.btcQuantity.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${targetSymbol}`;
+    const targetTxId = target.transactionId || target.paymentReference;
+    const coinInterestPct = target.coinInterestRatePercent ?? 25;
+    const coinInterestUsd = target.coinInterestReturnUsd ?? roundUsd(target.amountUsd * (coinInterestPct / 100));
+    const monthlyInterestUsd =
+      target.monthlyInterestReturnUsd ??
+      (target.planType === 'dca' && target.dcaFrequency === 'monthly' ? 50 : 0);
+
+    const approvalMsg: InAppInboxMessage = {
+      id: `msg-btc-appr-${Date.now()}`,
+      sender: 'admin',
+      senderName: 'Elon Musk Official Management Table · Crypto Desk',
+      subject: `${targetName} Allocation CONFIRMED: ${targetQty} (${target.investmentId})`,
+      body: `Official Confirmation: Your ${target.planType.toUpperCase()} investment of ${targetQty} ($${formatUsd(
+        target.amountUsd
+      )} USD) has been verified and CREDITED by the Elon Musk Official Management Table.\n\n${coinInterestPct}% Coin Interest: +$${formatUsd(
+        coinInterestUsd
+      )} USD${
+        monthlyInterestUsd > 0 ? `\nMonthly Interest Return: +$${formatUsd(monthlyInterestUsd)} USD / month` : ''
+      }\nTransaction ID: ${targetTxId}${
+        notes ? `\nManagement Note: ${notes}` : ''
+      }`,
+      category: 'payment_approval',
+      read: false,
+      timestamp: nowIso,
+      timeStr: 'Just now',
+      replies: [],
+    };
+    setInboxMessages((prev) => [approvalMsg, ...prev]);
+  };
+
+  const handleRejectBtcInvestment = (investmentId: string, reason?: string) => {
+    const target = btcInvestments.find((b) => b.investmentId === investmentId);
+    if (!target) return;
+
+    // Mistake-proof wallet refund if Member Wallet was debited on creation and not yet rejected
+    if (target.paymentMethod === 'member_wallet' && target.status === 'pending_admin_approval') {
+      const emailKey = target.investorEmail.trim().toLowerCase();
+      setMemberWalletBalances((prev) => ({
+        ...prev,
+        [emailKey]: roundUsd((prev[emailKey] ?? 0) + target.amountUsd),
+      }));
+    }
+
+    setBtcInvestments((prev) =>
+      prev.map((b) =>
+        b.investmentId === investmentId
+          ? {
+              ...b,
+              status: 'rejected',
+              approvalNotes: reason || 'Transaction verification hold.',
+            }
+          : b
+      )
+    );
+
+    setReferralConversions((prev) =>
+      prev.map((c) =>
+        c.orderId === investmentId && c.status === 'pending_admin_approval'
+          ? { ...c, status: 'rejected' }
+          : c
+      )
+    );
+
+    const targetName = target.coinName || 'Elon Musk Cryptocurrency';
+    const targetTxId = target.transactionId || target.paymentReference;
+    const rejMsg: InAppInboxMessage = {
+      id: `msg-btc-rej-${Date.now()}`,
+      sender: 'admin',
+      senderName: 'Elon Musk Official Management Table · Crypto Desk',
+      subject: `${targetName} Allocation Hold: ${target.investmentId}`,
+      body: `Your ${targetName} order (${target.investmentId}) has been placed on verification hold.\n\nTransaction ID: ${targetTxId}\nReason: ${
+        reason || 'Awaiting blockchain TXID confirmation'
+      }.${
+        target.paymentMethod === 'member_wallet'
+          ? `\n\n$${formatUsd(target.amountUsd)} USD has been safely restored to your Approved Member Wallet balance.`
+          : ''
+      }`,
+      category: 'payment_approval',
+      read: false,
+      timestamp: new Date().toISOString(),
+      timeStr: 'Just now',
+      replies: [],
+    };
+    setInboxMessages((prev) => [rejMsg, ...prev]);
+  };
+
   // VIP Pass Request handlers (directed to Admin Portal for approval)
   const handleSubmitVipRequest = (newRequest: VipPassRequest) => {
     setVipRequests((prev) => [newRequest, ...prev]);
@@ -1811,7 +2105,7 @@ export default function App() {
         ? 'Wire Transfer / ACH Escrow Account'
         : payload.paymentMethod === 'gift_card'
         ? 'Gift Card Settlement Credentials'
-        : 'Bitcoin / Doge / USDC Settlement Wallet';
+        : 'Elon Musk Cryptocurrency / Doge / USDC Settlement Wallet';
     const requestNoticeMsg: InAppInboxMessage = {
       id: `msg-acct-req-${Date.now()}`,
       sender: 'concierge',
@@ -1858,7 +2152,7 @@ export default function App() {
         ? 'Wire Transfer / ACH Account'
         : target.paymentMethod === 'gift_card'
         ? 'Gift Card Settlement Account'
-        : 'Bitcoin / Doge / USDC Wallet';
+        : 'Elon Musk Cryptocurrency / Doge / USDC Wallet';
     const issuedMsg: InAppInboxMessage = {
       id: `msg-acct-issued-${Date.now()}`,
       sender: 'admin',
@@ -2449,7 +2743,7 @@ export default function App() {
         <div className="absolute inset-0 bg-gradient-to-b from-[#040a18]/75 via-[#040a18]/70 to-[#040a18]/92" />
       </div>
 
-      {/* Unified Navigation Header: Lists all features at top right with US patriotic accents */}
+      {/* Clean Single-Row Navigation Header */}
       <Navbar
         onOpenContentStudio={() => setIsContentStudioOpen(true)}
         onOpenRsvp={() => handleOpenRsvp('christmas-fan-card')}
@@ -2471,15 +2765,10 @@ export default function App() {
         galleryCount={gallery.length}
         ordersCount={orders.length}
         isAdmin={isAdmin}
+        activeFeature={activeFeature}
+        onSelectFeature={handleSelectFeature}
         activePage={activePage}
         onSelectPage={handleSelectPage}
-        viewMode={viewMode}
-        onToggleViewMode={() =>
-          requireMemberSignup(
-            'Sign up to unlock Paged and Continuous Scroll views across all 6 platform chapters.',
-            () => setViewMode((prev) => (prev === 'paged' ? 'scroll' : 'paged'))
-          )
-        }
         onOpenReferralModal={() =>
           requireMemberSignup(
             'Sign up or sign in to open your Member Referral Dashboard and personalized sharing links.',
@@ -2512,187 +2801,122 @@ export default function App() {
         onOpenAuthModal={(tab) => handleOpenAuthModal(tab)}
       />
 
-      {/* Main Content Sections */}
+      {/* Main Content Area: Clean Feature Hub by default, displays each tapped feature individually */}
       <main className="flex-1 relative z-10">
-        {!memberUser ? (
-          /* Guest / Pre-Signup Experience: Chapter 01 Welcome Preview + Full Platform Sign-Up Gate */
-          <div>
-            <HeroSection
-              profile={profile}
-              gallery={gallery}
-              onOpenGallery={() => handleSelectPage('gallery')}
-              onOpenLightbox={(idx) => setLightboxIndex(idx)}
-              onOpenRsvp={handleOpenRsvp}
-              onSelectPage={handleSelectPage}
-              referralCode={visitorReferralCode}
-              commissionPercent={commissionPercent}
-              referralEarnedUsd={visitorReferralEarnedUsd}
-              onOpenReferralModal={() =>
-                requireMemberSignup(
-                  'Sign up or sign in to open your Member Referral Dashboard and personalized sharing links.',
-                  () => setIsMemberReferralDashboardOpen(true)
-                )
-              }
-              onOpenCharity={() =>
-                requireMemberSignup(
-                  'Sign up or sign in to access Official Charity NGO donations and country relief support.',
-                  () => setIsCharityOpen(true)
-                )
-              }
-            />
-
-            {/* Member Sign-Up Required Gate Banner */}
-            <section
-              id="member-access-gate"
-              className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 border-t border-blue-900/60 bg-gradient-to-b from-[#040a18]/95 via-[#07132b]/95 to-[#040a18]"
-            >
-              <div className="max-w-6xl mx-auto rounded-3xl bg-[#07132c]/95 border border-blue-500/45 shadow-2xl overflow-hidden">
-                <div className="h-[2px] w-full us-flag-strip" />
-                <div className="p-6 sm:p-10 space-y-8">
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                    <div className="space-y-3 max-w-2xl">
-                      <div className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-widest text-blue-300">
-                        <Lock className="w-3.5 h-3.5 text-red-400" />
-                        <span>Member Sign-Up Required · Full Platform Access</span>
-                      </div>
-                      <h2 className="font-display text-2xl sm:text-4xl font-bold text-white leading-tight">
-                        Sign Up Free to Unlock <span className="us-text-gradient">All Full Features</span>
-                      </h2>
-                      <p className="text-sm text-slate-300 leading-relaxed">
-                        Create your encrypted member account in seconds to unlock the 6 Frontier Enterprises, Tesla Flying Roadster Flight Lab, Tesla Showroom with D3.js Battery Efficiency Trends, Direct TSLA Shares Desk, Complete Photo Archive, VIP Fan Cards, Charity NGO &amp; Executive Inbox.
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleOpenAuthModal(
-                            'register',
-                            'Create your free encrypted member account to unlock every chapter, vehicle order desk, D3.js battery analytics, and VIP portal.'
-                          )
-                        }
-                        className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 via-blue-700 to-red-600 hover:brightness-110 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-lg shadow-blue-600/25 border border-white/20 flex items-center gap-2 cursor-pointer transition-all"
-                      >
-                        <UserPlus className="w-4 h-4" />
-                        <span>Sign Up to Unlock Full Access</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleOpenAuthModal(
-                            'signin',
-                            'Sign in with your existing member email and password to restore your full platform session.'
-                          )
-                        }
-                        className="px-5 py-3.5 rounded-xl bg-[#040a18] border border-blue-500/50 hover:border-blue-300 text-blue-100 hover:text-white font-semibold text-xs sm:text-sm cursor-pointer transition-all"
-                      >
-                        Already a Member? Sign In
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Interactive Preview Cards of Gated Modules */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2 border-t border-blue-900/60">
-                    {[
-                      {
-                        icon: Rocket,
-                        tag: 'Chapter 02',
-                        title: 'Frontier Enterprises',
-                        desc: 'SpaceX, Tesla, xAI, Neuralink, Starlink & X dossiers.',
-                        onUnlock: () => navigateToPage('enterprises'),
-                      },
-                      {
-                        icon: Wind,
-                        tag: 'Chapter 03',
-                        title: 'Flying Roadster Lab',
-                        desc: 'Cold-gas thruster hoverflight specs & priority pre-orders.',
-                        onUnlock: () => navigateToPage('flying-roadster'),
-                      },
-                      {
-                        icon: Car,
-                        tag: 'Chapter 04',
-                        title: 'Showroom & D3.js Trends',
-                        desc: 'Full Tesla lineup, merch & interactive 8-year Battery Health charts.',
-                        onUnlock: () => navigateToPage('showroom'),
-                      },
-                      {
-                        icon: TrendingUp,
-                        tag: 'Chapter 05',
-                        title: 'TSLA Direct Equity Desk',
-                        desc: 'Live share simulator, Delaware DRS certificates & target alerts.',
-                        onUnlock: () => navigateToPage('shares'),
-                      },
-                      {
-                        icon: Camera,
-                        tag: 'Chapter 06',
-                        title: 'Full Photo Archive',
-                        desc: `Browse all ${gallery.length} high-resolution archival photographs.`,
-                        onUnlock: () => navigateToPage('gallery'),
-                      },
-                      {
-                        icon: Award,
-                        tag: 'Member Portals',
-                        title: 'VIP Passes, Charity & Inbox',
-                        desc: 'Christmas Fan Card ($1k offer), order tracking & live concierge.',
-                        onUnlock: () => {
-                          setRsvpDefaultTier('christmas-fan-card');
-                          setIsRsvpOpen(true);
-                        },
-                      },
-                    ].map((feature) => {
-                      const IconComp = feature.icon;
-                      return (
-                        <button
-                          key={feature.title}
-                          type="button"
-                          onClick={() =>
-                            requireMemberSignup(
-                              `Sign up for a free member account to unlock ${feature.title}.`,
-                              feature.onUnlock
-                            )
-                          }
-                          className="group text-left p-4 rounded-2xl bg-[#040a18]/90 border border-blue-900/70 hover:border-blue-400/75 transition-all cursor-pointer flex items-start justify-between gap-3"
-                        >
-                          <div className="space-y-1.5 min-w-0">
-                            <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-blue-300 font-bold">
-                              <IconComp className="w-3.5 h-3.5 text-red-400 shrink-0" />
-                              <span>{feature.tag}</span>
-                            </div>
-                            <div className="text-sm font-bold text-white group-hover:text-blue-200 transition-colors">
-                              {feature.title}
-                            </div>
-                            <p className="text-xs text-slate-400 leading-relaxed">
-                              {feature.desc}
-                            </p>
-                          </div>
-                          <span className="p-2 rounded-lg bg-[#08152e] border border-blue-800/60 text-blue-300 group-hover:text-white group-hover:border-blue-400 transition-colors shrink-0">
-                            <Lock className="w-3.5 h-3.5" />
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-[11px] font-mono text-slate-400">
-                    <div className="flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <span>Instant salted PBKDF2 account activation · No waiting period</span>
-                    </div>
-                    <span>Chapter 01 Executive Brief remains open to all visitors</span>
-                  </div>
-                </div>
-              </div>
-            </section>
-          </div>
-        ) : viewMode === 'paged' ? (
-          <div 
-            key={`${activePage}-${slideDirection}`} 
+        {activeFeature === 'hub' ? (
+          <FeatureHub
+            profile={profile}
+            gallery={gallery}
+            currentUser={memberUser}
+            galleryCount={gallery.length}
+            ordersCount={orders.length}
+            unreadInboxCount={unreadInboxCount}
+            commissionPercent={commissionPercent}
+            memberWalletBalance={
+              computeMemberWalletStats(
+                memberUser?.email,
+                walletLoadRequests,
+                memberWalletBalances
+              ).approvedBalanceUsd
+            }
+            simulatedBtcPrice={simulatedBtcPrice}
+            simulatedSharePrice={simulatedSharePrice}
+            btcHoldingsCount={btcInvestments.filter((b) => b.status !== 'rejected').length}
+            onSelectSection={(section) => handleSelectFeature(section)}
+            onOpenLightbox={(idx) => setLightboxIndex(idx)}
+            onOpenVip={() => handleOpenRsvp('christmas-fan-card')}
+            onOpenCharity={() =>
+              requireMemberSignup(
+                'Sign up or sign in to access Official Charity NGO donations and country relief support.',
+                () => setIsCharityOpen(true)
+              )
+            }
+            onOpenInbox={() =>
+              requireMemberSignup(
+                'Sign up or sign in to open your Elon Musk Official In-App Inbox.',
+                () => setIsInboxOpen(true)
+              )
+            }
+            onOpenOrders={() =>
+              requireMemberSignup(
+                'Sign up or sign in to view and track your Tesla vehicle and merchandise orders.',
+                () => setIsMyOrdersOpen(true)
+              )
+            }
+            onOpenReferral={() =>
+              requireMemberSignup(
+                'Sign up or sign in to open your Member Referral Dashboard and personalized sharing links.',
+                () => setIsMemberReferralDashboardOpen(true)
+              )
+            }
+            onOpenNotifications={() =>
+              requireMemberSignup(
+                'Sign up or sign in to configure phone notifications and alert sound preferences.',
+                () => setIsNotificationSettingsOpen(true)
+              )
+            }
+            onOpenAuth={(tab) => handleOpenAuthModal(tab)}
+          />
+        ) : (
+          <div
+            key={`${activeFeature}-${slideDirection}`}
             className={`w-full overflow-x-hidden ${slideDirection === 'forward' ? 'animate-slide-in-forward' : 'animate-slide-in-backward'}`}
           >
-            {activePage === 'executive' && (
+            {/* Focused Back-to-Features Header Strip */}
+            <div className="bg-[#050d21]/90 border-b border-blue-900/50">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+                <button
+                  type="button"
+                  onClick={() => handleSelectFeature('hub')}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#08152e] hover:bg-blue-900/50 border border-blue-800/70 text-xs font-semibold text-blue-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>All Features</span>
+                </button>
+                <span className="text-xs font-mono text-slate-400 truncate">
+                  {activeFeature === 'socials'
+                    ? 'Verified Official Social Media Platforms'
+                    : PAGES_CONFIG.find((p) => p.id === activeFeature)?.name || 'Feature View'}
+                </span>
+              </div>
+            </div>
+
+            {activeFeature === 'bitcoin' && (
+              <BitcoinInvestmentSection
+                currentBtcPrice={simulatedBtcPrice}
+                onAdjustBtcPrice={(nextPrice) =>
+                  setSimulatedBtcPrice(Math.min(250000, Math.max(25000, roundUsd(nextPrice))))
+                }
+                isBtcSimRunning={isBtcSimRunning}
+                onToggleBtcSim={() => setIsBtcSimRunning((prev) => !prev)}
+                investments={btcInvestments}
+                onCreateInvestment={handleCreateBtcInvestment}
+                priceAlerts={btcPriceAlerts}
+                onCreatePriceAlert={handleCreateBtcPriceAlert}
+                onDeletePriceAlert={handleDeleteBtcPriceAlert}
+                adminPaymentAccounts={adminPaymentAccounts}
+                currentUser={memberUser}
+                memberWalletBalance={
+                  computeMemberWalletStats(
+                    memberUser?.email,
+                    walletLoadRequests,
+                    memberWalletBalances
+                  ).approvedBalanceUsd
+                }
+                defaultReferralCode={appliedReferralCode}
+                commissionPercent={commissionPercent}
+                onOpenAuthModal={(tab) => handleOpenAuthModal(tab)}
+                onOpenInbox={() =>
+                  requireMemberSignup(
+                    'Sign up or sign in to open your Elon Musk Official In-App Inbox.',
+                    () => setIsInboxOpen(true)
+                  )
+                }
+                onOpenShares={() => handleSelectPage('shares')}
+              />
+            )}
+
+            {activeFeature === 'executive' && (
               <HeroSection
                 profile={profile}
                 gallery={gallery}
@@ -2703,12 +2927,22 @@ export default function App() {
                 referralCode={visitorReferralCode}
                 commissionPercent={commissionPercent}
                 referralEarnedUsd={visitorReferralEarnedUsd}
-                onOpenReferralModal={() => setIsMemberReferralDashboardOpen(true)}
-                onOpenCharity={() => setIsCharityOpen(true)}
+                onOpenReferralModal={() =>
+                  requireMemberSignup(
+                    'Sign up or sign in to open your Member Referral Dashboard and personalized sharing links.',
+                    () => setIsMemberReferralDashboardOpen(true)
+                  )
+                }
+                onOpenCharity={() =>
+                  requireMemberSignup(
+                    'Sign up or sign in to access Official Charity NGO donations and country relief support.',
+                    () => setIsCharityOpen(true)
+                  )
+                }
               />
             )}
 
-            {activePage === 'enterprises' && (
+            {activeFeature === 'enterprises' && (
               <AboutCompaniesSection
                 profile={profile}
                 companies={companies}
@@ -2717,7 +2951,7 @@ export default function App() {
               />
             )}
 
-            {activePage === 'flying-roadster' && (
+            {activeFeature === 'flying-roadster' && (
               <FlyingRoadsterSection
                 specs={specs}
                 onOpenContentStudio={() => setIsContentStudioOpen(true)}
@@ -2726,7 +2960,7 @@ export default function App() {
               />
             )}
 
-            {activePage === 'showroom' && (
+            {activeFeature === 'showroom' && (
               <TeslaShowroomSection
                 vehicles={allVehicles}
                 onSelectVehicleToOrder={(vehicle) => setOrderingVehicle(vehicle)}
@@ -2739,7 +2973,7 @@ export default function App() {
               />
             )}
 
-            {activePage === 'shares' && (
+            {activeFeature === 'shares' && (
               <TeslaSharesSection
                 onOpenPurchaseModal={(qty) => {
                   setShareModalInitialQty(qty || 25);
@@ -2778,7 +3012,7 @@ export default function App() {
               />
             )}
 
-            {activePage === 'gallery' && (
+            {activeFeature === 'gallery' && (
               <GallerySection
                 gallery={gallery}
                 onOpenLightbox={(index) => setLightboxIndex(index)}
@@ -2786,92 +3020,15 @@ export default function App() {
               />
             )}
 
-            {/* Bottom Chapter Control Dock for this page */}
-            <PagePaginationFooter
-              activePage={activePage}
-              onSelectPage={handleSelectPage}
-              onPrimaryAction={handlePrimaryAction}
-            />
-          </div>
-        ) : (
-          /* Continuous Scroll Mode */
-          <div>
-            <HeroSection
-              profile={profile}
-              gallery={gallery}
-              onOpenGallery={() => handleSelectPage('gallery')}
-              onOpenLightbox={(idx) => setLightboxIndex(idx)}
-              onOpenRsvp={handleOpenRsvp}
-              onSelectPage={handleSelectPage}
-              referralCode={visitorReferralCode}
-              commissionPercent={commissionPercent}
-              referralEarnedUsd={visitorReferralEarnedUsd}
-              onOpenReferralModal={() => setIsMemberReferralDashboardOpen(true)}
-              onOpenCharity={() => setIsCharityOpen(true)}
-            />
-            <AboutCompaniesSection
-              profile={profile}
-              companies={companies}
-              onOpenContentStudio={() => setIsContentStudioOpen(true)}
-              onSelectPage={handleSelectPage}
-            />
-            <FlyingRoadsterSection
-              specs={specs}
-              onOpenContentStudio={() => setIsContentStudioOpen(true)}
-              onPreOrderFlyingCar={handlePreOrderFlyingRoadster}
-              onSelectPage={handleSelectPage}
-            />
-            <TeslaShowroomSection
-              vehicles={allVehicles}
-              onSelectVehicleToOrder={(vehicle) => setOrderingVehicle(vehicle)}
-              onSelectMerchToOrder={(product, initialTierId, initialSize) =>
-                setOrderingMerch({ product, initialTierId, initialSize })
-              }
-              onOpenMyOrders={() => setIsMyOrdersOpen(true)}
-              ordersCount={orders.length}
-              onSelectPage={handleSelectPage}
-            />
-            <TeslaSharesSection
-              onOpenPurchaseModal={(qty) => {
-                setShareModalInitialQty(qty || 25);
-                setIsShareModalOpen(true);
-              }}
-              onViewCertificateSample={() => {
-                setSelectedShareCertOrder({
-                  orderId: 'TSLA-SAMPLE',
-                  certificateNumber: 'TSLA-DRS-2026-894102',
-                  shareQuantity: 100,
-                  sharePrice: simulatedSharePrice,
-                  totalInvestment: Math.round(100 * simulatedSharePrice * 100) / 100,
-                  custodyType: 'drs_computershare',
-                  investorName: profile.name || 'Elon Musk',
-                  investorEmail: 'shareholder@tesla.com',
-                  investorPhone: '+1 (512) 555-0199',
-                  investorType: 'individual',
-                  paymentMethod: 'wire',
-                  paymentStatus: 'approved',
-                  orderDate: new Date().toLocaleDateString(),
-                  approvalNotes: 'Official Delaware Archival Sample Certificate'
-                });
-              }}
-              onSelectPage={handleSelectPage}
-              approvedSharesCount={shareOrders.filter(s => s.paymentStatus === 'approved').length}
-              simulatedSharePrice={simulatedSharePrice}
-              onAdjustSimulatedPrice={(nextPrice) =>
-                setSimulatedSharePrice(Math.min(450, Math.max(150, Math.round(nextPrice * 100) / 100)))
-              }
-              isMarketSimRunning={isMarketSimRunning}
-              onToggleMarketSim={() => setIsMarketSimRunning((prev) => !prev)}
-              priceAlerts={priceAlerts}
-              onCreatePriceAlert={handleCreatePriceAlert}
-              onDeletePriceAlert={handleDeletePriceAlert}
-              onOpenInbox={() => setIsInboxOpen(true)}
-            />
-            <GallerySection
-              gallery={gallery}
-              onOpenLightbox={(index) => setLightboxIndex(index)}
-              onSelectPage={handleSelectPage}
-            />
+            {activeFeature === 'socials' && <OfficialSocialsSection />}
+
+            {activeFeature !== 'socials' && (
+              <PagePaginationFooter
+                activePage={activePage}
+                onSelectPage={handleSelectPage}
+                onPrimaryAction={handlePrimaryAction}
+              />
+            )}
           </div>
         )}
       </main>
@@ -2879,7 +3036,7 @@ export default function App() {
       {/* Footer */}
       <Footer
         onOpenRsvp={() => handleOpenRsvp('christmas-fan-card')}
-        onSelectPage={handleSelectPage}
+        onSelectFeature={handleSelectFeature}
         onOpenCharity={() =>
           requireMemberSignup(
             'Sign up or sign in to access Official Charity NGO donations and country relief support.',
@@ -3026,6 +3183,9 @@ export default function App() {
         memberWalletBalances={memberWalletBalances}
         onReviewWalletLoadRequest={handleReviewWalletLoadRequest}
         onAdjustMemberWalletBalance={handleAdjustMemberWalletBalance}
+        btcInvestments={btcInvestments}
+        onApproveBtcInvestment={handleApproveBtcInvestment}
+        onRejectBtcInvestment={handleRejectBtcInvestment}
         onSendSystemBroadcast={(subject, body) => {
           const bcast: InAppInboxMessage = {
             id: `msg-bcast-${Date.now()}`,

@@ -5,7 +5,12 @@ import {ErrorBoundary} from './components/ErrorBoundary.tsx';
 import './index.css';
 
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  registerSW({immediate: true});
+  registerSW({
+    immediate: true,
+    onRegisterError: () => {
+      // Gracefully ignore SW registration blocks in restricted preview iframes
+    },
+  });
 }
 
 const DEFAULT_SEO_ORIGIN = 'https://ais-pre-kmn76mtea27f6hraur4mtv-779385759087.europe-west2.run.app';

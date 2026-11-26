@@ -33,7 +33,8 @@ import {
   Copy,
   QrCode,
   Maximize2,
-  BookOpen
+  BookOpen,
+  Bitcoin
 } from 'lucide-react';
 import {
   TeslaOrder,
@@ -49,6 +50,7 @@ import {
   CompanyWalletRecord,
   OfficialWalletSymbol,
   WalletLoadRequest,
+  BitcoinInvestmentRecord,
 } from '../types';
 import {
   OFFICIAL_COMPANY_WALLETS,
@@ -115,6 +117,9 @@ interface HiddenAdminPortalModalProps {
     walletSymbol: OfficialWalletSymbol,
     reason?: string
   ) => void;
+  btcInvestments?: BitcoinInvestmentRecord[];
+  onApproveBtcInvestment?: (investmentId: string, notes?: string) => void;
+  onRejectBtcInvestment?: (investmentId: string, reason?: string) => void;
 }
 
 export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
@@ -157,11 +162,15 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
   memberWalletBalances = {},
   onReviewWalletLoadRequest,
   onAdjustMemberWalletBalance,
+  btcInvestments = [],
+  onApproveBtcInvestment,
+  onRejectBtcInvestment,
 }) => {
   const [activeTab, setActiveTab] = useState<'approvals' | 'accounts' | 'add_car' | 'messages' | 'fleet' | 'referrals'>('approvals');
-  const [approvalCategory, setApprovalCategory] = useState<'vehicles' | 'shares' | 'vip' | 'charity'>('vehicles');
+  const [approvalCategory, setApprovalCategory] = useState<'vehicles' | 'shares' | 'btc' | 'vip' | 'charity'>('vehicles');
   const [approvalNotes, setApprovalNotes] = useState<{ [orderId: string]: string }>({});
   const [shareApprovalNotes, setShareApprovalNotes] = useState<{ [orderId: string]: string }>({});
+  const [btcApprovalNotes, setBtcApprovalNotes] = useState<{ [investmentId: string]: string }>({});
   const [vipApprovalNotes, setVipApprovalNotes] = useState<{ [ticketId: string]: string }>({});
   const [charityNotes, setCharityNotes] = useState<{ [id: string]: string }>({});
   const [supportAccountDrafts, setSupportAccountDrafts] = useState<{ [id: string]: string }>({});
@@ -376,8 +385,22 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
   const approvedCharitySupport = charitySupportRequests.filter((s) => s.status === 'approved');
   const pendingCharityTotal = pendingCharityDonations.length + pendingCharitySupport.length;
 
+  const pendingBtcInvestments = btcInvestments.filter((b) => !b.status || b.status === 'pending_admin_approval');
+  const approvedBtcInvestments = btcInvestments.filter((b) => b.status === 'approved');
+
   const totalPending =
-    pendingOrders.length + pendingShareOrders.length + pendingVipRequests.length + pendingCharityTotal;
+    pendingOrders.length +
+    pendingShareOrders.length +
+    pendingBtcInvestments.length +
+    pendingVipRequests.length +
+    pendingCharityTotal;
+
+  const filteredBtcInvestments = btcInvestments.filter((b) => {
+    if (approvalFilter === 'pending') return !b.status || b.status === 'pending_admin_approval';
+    if (approvalFilter === 'approved') return b.status === 'approved';
+    if (approvalFilter === 'rejected') return b.status === 'rejected';
+    return true;
+  });
 
   const filteredCharityDonations = charityDonations.filter((d) => {
     if (approvalFilter === 'pending') return !d.status || d.status === 'pending_admin_approval';
@@ -657,6 +680,24 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
 
               <button
                 type="button"
+                onClick={() => setApprovalCategory('btc')}
+                className={`flex-1 min-w-[160px] py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                  approvalCategory === 'btc'
+                    ? 'bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 shadow-md'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Bitcoin className="w-4 h-4" />
+                <span>Elon Musk Cryptocurrency ({btcInvestments.length})</span>
+                {pendingBtcInvestments.length > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-950 text-amber-300 font-mono tabular-nums font-bold">
+                    {pendingBtcInvestments.length} pending
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setApprovalCategory('vip')}
                 className={`flex-1 min-w-[160px] py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                   approvalCategory === 'vip'
@@ -703,6 +744,8 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                     ? pendingOrders.length
                     : approvalCategory === 'shares'
                     ? pendingShareOrders.length
+                    : approvalCategory === 'btc'
+                    ? pendingBtcInvestments.length
                     : approvalCategory === 'vip'
                     ? pendingVipRequests.length
                     : pendingCharityTotal}
@@ -712,6 +755,8 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                     ? 'Direct payment review required before VIN allocation'
                     : approvalCategory === 'shares'
                     ? 'Review incoming wire/ACH to issue Delaware share certificate'
+                    : approvalCategory === 'btc'
+                    ? 'Verify incoming BTC wallet settlement / ledger allocation'
                     : approvalCategory === 'vip'
                     ? 'Review VIP Greet & Meet clearance and plaque issuance'
                     : 'Charity NGO donations & war/terrorism support requests awaiting approval'}
@@ -727,6 +772,8 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                     ? approvedOrders.length
                     : approvalCategory === 'shares'
                     ? approvedShareOrders.length
+                    : approvalCategory === 'btc'
+                    ? approvedBtcInvestments.length
                     : approvalCategory === 'vip'
                     ? approvedVipRequests.length
                     : approvedCharityDonations.length + approvedCharitySupport.length}
@@ -742,6 +789,8 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                     ? 'Total Fleet Orders'
                     : approvalCategory === 'shares'
                     ? 'Total TSLA Share Allocations'
+                    : approvalCategory === 'btc'
+                    ? 'Total Elon Musk Cryptocurrency Allocations'
                     : approvalCategory === 'vip'
                     ? 'Total VIP Pass Requests'
                     : 'Total Charity & Support Filings'}
@@ -751,6 +800,8 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                     ? orders.length
                     : approvalCategory === 'shares'
                     ? shareOrders.length
+                    : approvalCategory === 'btc'
+                    ? btcInvestments.length
                     : vipRequests.length}
                 </div>
                 <div className="text-[11px] text-slate-400 mt-0.5">
@@ -1698,6 +1749,171 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                 </div>
               </div>
             )}
+
+            {/* Bitcoin Investment Approvals View */}
+            {approvalCategory === 'btc' && (
+              <div>
+                {filteredBtcInvestments.length === 0 ? (
+                  <div className="p-12 text-center rounded-2xl bg-[#08142b] border border-blue-900/60 text-slate-400 text-xs">
+                    <Bitcoin className="w-10 h-10 text-amber-400 mx-auto mb-2 opacity-60" />
+                    No Elon Musk Cryptocurrency investment requests matching the &ldquo;{approvalFilter}&rdquo; filter currently.
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {filteredBtcInvestments.map((inv) => {
+                      const isPending = !inv.status || inv.status === 'pending_admin_approval';
+                      const isApproved = inv.status === 'approved';
+                      const requiresConfirm = inv.paymentMethod === 'btc_wallet';
+
+                      return (
+                        <div
+                          key={inv.investmentId}
+                          className={`p-5 rounded-2xl border transition-all ${
+                            isPending
+                              ? 'bg-gradient-to-r from-amber-950/25 via-[#08142b] to-blue-950/25 border-amber-500/50 shadow-lg'
+                              : isApproved
+                              ? 'bg-[#08142b] border-emerald-500/40'
+                              : 'bg-[#050d20] border-blue-900/50'
+                          }`}
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-blue-900/50">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                                <span className="font-bold text-amber-300">{inv.investmentId}</span>
+                                <span className="uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-200 border border-blue-500/40 text-[10px] font-bold">
+                                  {inv.coinSymbol || 'BTC'}
+                                </span>
+                                <span className="uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-500/40 text-[10px] font-bold">
+                                  {inv.planType} · {inv.orderMode}
+                                </span>
+                                <span className="text-slate-400">{inv.dateStr}</span>
+                              </div>
+                              <h4 className="font-display font-bold text-base text-white mt-0.5">
+                                {inv.btcQuantity.toLocaleString(undefined, {
+                                  minimumFractionDigits: (inv.coinSymbol || 'BTC') === 'BTC' ? 6 : 2,
+                                  maximumFractionDigits: (inv.coinSymbol || 'BTC') === 'BTC' ? 6 : 4,
+                                })}{' '}
+                                {inv.coinSymbol || 'BTC'} ($
+                                {inv.amountUsd.toLocaleString(undefined, {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                })}
+                                {' USD'})
+                              </h4>
+                              <div className="text-xs text-slate-300">
+                                Investor: <strong className="text-white">{inv.investorName}</strong> ({inv.investorEmail})
+                                {' · '}
+                                Method: <span className="font-mono uppercase text-amber-300">{inv.paymentMethod.replace('_', ' ')}</span>
+                                {' · '}
+                                Transaction ID: <span className="font-mono text-blue-200">{inv.transactionId || inv.paymentReference}</span>
+                                {' · '}
+                                <span className="text-emerald-300 font-semibold">
+                                  +25% Coin Int (+${(inv.coinInterestReturnUsd ?? Math.round(inv.amountUsd * 25) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
+                                  {(inv.monthlyInterestReturnUsd ?? (inv.planType === 'dca' && inv.dcaFrequency === 'monthly' ? 50 : 0)) > 0
+                                    ? ` · +$${(inv.monthlyInterestReturnUsd ?? 50).toFixed(2)}/mo`
+                                    : ''}
+                                </span>
+                              </div>
+                            </div>
+
+                            <span
+                              className={`text-xs font-mono font-bold self-start ${
+                                isPending
+                                  ? 'text-amber-300'
+                                  : isApproved
+                                  ? 'text-emerald-400'
+                                  : 'text-red-400'
+                              }`}
+                            >
+                              {isPending
+                                ? 'Pending Settlement Verification'
+                                : isApproved
+                                ? 'Confirmed BTC Allocation'
+                                : 'Verification Hold'}
+                            </span>
+                          </div>
+
+                          {isPending ? (
+                            <div className="pt-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                              <input
+                                type="text"
+                                placeholder="Optional BTC approval note (sent to investor inbox)..."
+                                value={btcApprovalNotes[inv.investmentId] || ''}
+                                onChange={(e) =>
+                                  setBtcApprovalNotes((prev) => ({
+                                    ...prev,
+                                    [inv.investmentId]: e.target.value,
+                                  }))
+                                }
+                                className="flex-1 px-3 py-1.5 rounded-lg bg-[#040a18] border border-blue-900/70 text-xs text-white focus:outline-none focus:border-amber-400 placeholder:text-slate-500"
+                              />
+                              <div className="flex flex-wrap items-center gap-2">
+                                {requiresConfirm && (
+                                  <input
+                                    type="text"
+                                    value={cryptoApprovalConfirmInputs[inv.investmentId] || ''}
+                                    onChange={(e) =>
+                                      setCryptoApprovalConfirmInputs((prev) => ({
+                                        ...prev,
+                                        [inv.investmentId]: e.target.value,
+                                      }))
+                                    }
+                                    aria-label={`Type CONFIRM to approve BTC investment ${inv.investmentId}`}
+                                    placeholder="Type CONFIRM..."
+                                    className={`w-36 px-2.5 py-2 rounded-xl bg-[#040a18] border text-xs font-mono tracking-wider text-white placeholder:text-slate-500 focus:outline-none ${
+                                      (cryptoApprovalConfirmInputs[inv.investmentId] || '').trim() === 'CONFIRM'
+                                        ? 'border-emerald-500/70 focus:border-emerald-400'
+                                        : 'border-amber-500/45 focus:border-amber-400'
+                                    }`}
+                                  />
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onRejectBtcInvestment?.(inv.investmentId, btcApprovalNotes[inv.investmentId])
+                                  }
+                                  className="px-3.5 py-2 rounded-xl bg-[#040a18] border border-blue-900/70 hover:border-red-500/50 text-slate-300 text-xs font-semibold cursor-pointer"
+                                >
+                                  Place on Hold
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={
+                                    requiresConfirm &&
+                                    (cryptoApprovalConfirmInputs[inv.investmentId] || '').trim() !== 'CONFIRM'
+                                  }
+                                  onClick={() => {
+                                    onApproveBtcInvestment?.(inv.investmentId, btcApprovalNotes[inv.investmentId]);
+                                    if (requiresConfirm) {
+                                      setCryptoApprovalConfirmInputs((prev) => ({
+                                        ...prev,
+                                        [inv.investmentId]: '',
+                                      }));
+                                    }
+                                  }}
+                                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 font-bold text-xs cursor-pointer flex items-center gap-1.5"
+                                >
+                                  <Check className="w-4 h-4" />
+                                  <span>
+                                    {requiresConfirm
+                                      ? 'Confirm & Credit BTC'
+                                      : 'Approve BTC Allocation'}
+                                  </span>
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="pt-2.5 text-[11px] font-mono text-slate-400">
+                              {inv.approvalNotes || 'Reviewed by Elon Musk Official Management Table'}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -2309,7 +2525,7 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-blue-200 flex items-center gap-1.5">
                     <Wallet className="w-3.5 h-3.5 text-red-400" />
-                    <span>Bitcoin / Doge / USDC Wallet Address</span>
+                    <span>Elon Musk Cryptocurrency / Doge / USDC Wallet Address</span>
                   </label>
                   <textarea
                     rows={3}
@@ -2799,7 +3015,7 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                                   ? 'Wire Transfer / ACH'
                                   : req.paymentMethod === 'gift_card'
                                   ? 'Gift Card'
-                                  : 'Bitcoin / Doge / USDC'}
+                                  : 'Elon Musk Cryptocurrency / Doge / USDC'}
                               </span>
                               <span className="text-slate-500">·</span>
                               <span className="text-slate-400">{req.timeStr}</span>

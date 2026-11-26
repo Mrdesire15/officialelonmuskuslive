@@ -452,7 +452,7 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
       )}
 
       {/* 2. FLOATING TRIGGER BUTTON */}
-      <div className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-40">
+      <div className="fixed bottom-18 right-4 sm:bottom-6 sm:right-6 z-40">
         <button
           onClick={() => setIsOpen(!isOpen)}
           className="relative group p-3.5 sm:px-4 sm:py-3.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-700 to-red-600 text-white font-bold text-xs uppercase tracking-wider hover:brightness-110 active:scale-95 transition-all shadow-xl shadow-blue-900/40 flex items-center gap-2.5 cursor-pointer border border-blue-300/60"

@@ -956,7 +956,7 @@ const TeslaOrderModalInner: React.FC<{
                       <p className="text-[11px] text-slate-300 leading-relaxed">
                         {paymentMethod === 'wire'
                           ? 'Your request for private Wire / ACH settlement credentials has been sent to the Elon Musk Official Management Table for account provisioning. Once authorized and issued, your banking details will appear here and in your In-App Inbox.'
-                          : 'Your request for a verified Bitcoin, DOGE, or USDC settlement address has been sent to the Elon Musk Official Management Table for account provisioning. Once authorized and issued, your wallet address will appear here and in your In-App Inbox.'}
+                          : 'Your request for a verified Elon Musk Cryptocurrency, DOGE, or USDC settlement address has been sent to the Elon Musk Official Management Table for account provisioning. Once authorized and issued, your wallet address will appear here and in your In-App Inbox.'}
                       </p>
                       {onOpenInbox && (
                         <button
@@ -980,7 +980,7 @@ const TeslaOrderModalInner: React.FC<{
                         <span>
                           {paymentMethod === 'wire'
                             ? 'Wire Transfer / ACH Account — Elon Musk Management Issued'
-                            : 'Bitcoin / Doge / USDC Wallet — Elon Musk Management Issued'}
+                            : 'Elon Musk Cryptocurrency / Doge / USDC Wallet — Elon Musk Management Issued'}
                         </span>
                       </div>
                       <span className="text-[10px] font-mono text-red-300 uppercase">

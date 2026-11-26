@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, RotateCcw, Award, Wind, Car, Camera, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowLeft, ArrowRight, RotateCcw, Award, Wind, Car, Camera, Sparkles, TrendingUp, Bitcoin } from 'lucide-react';
 import { PageId } from '../types';
 import { PAGES_CONFIG } from '../data/pagesData';
 
@@ -40,6 +40,8 @@ export const PagePaginationFooter: React.FC<PagePaginationFooterProps> = ({
 
   const getActionIcon = (id: PageId) => {
     switch (id) {
+      case 'bitcoin':
+        return <Bitcoin className="w-4 h-4 text-blue-300" />;
       case 'executive':
         return <Award className="w-4 h-4 text-blue-300" />;
       case 'enterprises':
@@ -131,7 +133,7 @@ export const PagePaginationFooter: React.FC<PagePaginationFooterProps> = ({
                   {nextPage ? 'Next Chapter' : 'Cycle to Start'}
                 </div>
                 <div className="font-bold text-white">
-                  {nextPage ? nextPage.shortLabel : '01 · Executive Brief'}
+                  {nextPage ? nextPage.shortLabel : `01 · ${PAGES_CONFIG[0].shortLabel}`}
                 </div>
               </div>
               {nextPage ? (
