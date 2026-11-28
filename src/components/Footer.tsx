@@ -23,31 +23,31 @@ export const Footer: React.FC<FooterProps> = ({
   };
 
   return (
-    <footer className="relative z-10 bg-[#040a18] border-t border-blue-900/50 pt-8 pb-20 md:pb-8 text-slate-400 text-xs">
+    <footer className="relative z-10 bg-[#040a18] border-t border-blue-900/50 pt-8 pb-24 lg:pb-8 text-slate-200 text-xs sm:text-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-5">
         <div className="flex items-center gap-3">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 via-blue-700 to-red-600 border border-white/20 flex items-center justify-center text-white font-display font-black text-xs shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 via-blue-700 to-red-600 border border-white/20 flex items-center justify-center text-white font-display font-black text-xs shrink-0">
             X
           </div>
           <div>
-            <span className="font-display font-bold text-white text-xs sm:text-sm">
+            <span className="font-display font-bold text-white text-sm">
               Elon Musk Executive Command
             </span>
-            <span className="text-slate-500 ml-2 text-[11px]">
+            <span className="text-slate-400 ml-2 text-xs">
               &copy; {new Date().getFullYear()}
             </span>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs">
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 text-xs sm:text-sm font-medium">
           <a
             href={PRIMARY_ELON_X_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-blue-300 hover:text-white transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 text-blue-300 hover:text-white transition-colors whitespace-nowrap py-1"
           >
             <span>𝕏 @elonmusk</span>
-            <ExternalLink className="w-3 h-3" />
+            <ExternalLink className="w-3.5 h-3.5" />
           </a>
 
           {onSelectFeature && (
@@ -57,7 +57,7 @@ export const Footer: React.FC<FooterProps> = ({
                 onSelectFeature('socials');
                 scrollToTop();
               }}
-              className="hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              className="hover:text-white transition-colors cursor-pointer whitespace-nowrap py-1"
             >
               Official Socials
             </button>
@@ -66,7 +66,7 @@ export const Footer: React.FC<FooterProps> = ({
           <button
             type="button"
             onClick={onOpenRsvp}
-            className="hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+            className="hover:text-white transition-colors cursor-pointer whitespace-nowrap py-1"
           >
             VIP Passes
           </button>
@@ -75,7 +75,7 @@ export const Footer: React.FC<FooterProps> = ({
             <button
               type="button"
               onClick={onOpenCharity}
-              className="hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              className="hover:text-white transition-colors cursor-pointer whitespace-nowrap py-1"
             >
               Charity NGO
             </button>
@@ -85,7 +85,7 @@ export const Footer: React.FC<FooterProps> = ({
             <button
               type="button"
               onClick={() => onOpenAuthModal(isMemberSignedIn ? 'signin' : 'register')}
-              className="hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              className="hover:text-white transition-colors cursor-pointer whitespace-nowrap py-1"
             >
               {isMemberSignedIn ? 'Member Account' : 'Sign Up'}
             </button>
@@ -94,10 +94,10 @@ export const Footer: React.FC<FooterProps> = ({
           <button
             type="button"
             onClick={scrollToTop}
-            className="inline-flex items-center gap-1 text-slate-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#08142b] border border-blue-800/70 text-blue-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap font-semibold"
           >
             <ArrowUp className="w-3.5 h-3.5" />
-            <span>Top</span>
+            <span>Back to Top</span>
           </button>
         </div>
       </div>

@@ -6,7 +6,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
+  ArrowUp,
   BellRing,
+  Mail,
   X,
 } from 'lucide-react';
 import { 
@@ -2862,22 +2864,55 @@ export default function App() {
             key={`${activeFeature}-${slideDirection}`}
             className={`w-full overflow-x-hidden ${slideDirection === 'forward' ? 'animate-slide-in-forward' : 'animate-slide-in-backward'}`}
           >
-            {/* Focused Back-to-Features Header Strip */}
-            <div className="bg-[#050d21]/90 border-b border-blue-900/50">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
-                <button
-                  type="button"
-                  onClick={() => handleSelectFeature('hub')}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#08152e] hover:bg-blue-900/50 border border-blue-800/70 text-xs font-semibold text-blue-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>All Features</span>
-                </button>
-                <span className="text-xs font-mono text-slate-400 truncate">
-                  {activeFeature === 'socials'
-                    ? 'Verified Official Social Media Platforms'
-                    : PAGES_CONFIG.find((p) => p.id === activeFeature)?.name || 'Feature View'}
-                </span>
+            {/* Sticky Easy Wayfinding Bar */}
+            <div className="sticky top-16 sm:top-18 z-30 bg-[#050d21]/95 backdrop-blur-xl border-b border-blue-800/70 shadow-md">
+              <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleSelectFeature('hub');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600/25 hover:bg-blue-600/45 border border-blue-400/70 text-xs sm:text-sm font-bold text-white transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-sm"
+                  >
+                    <ArrowLeft className="w-4 h-4 shrink-0" />
+                    <span>Back to Home</span>
+                  </button>
+
+                  <span className="text-xs sm:text-sm font-semibold text-blue-100 truncate">
+                    {activeFeature === 'socials'
+                      ? 'Official Social Channels'
+                      : PAGES_CONFIG.find((p) => p.id === activeFeature)?.name || 'Section View'}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      requireMemberSignup(
+                        'Sign up or sign in to open your Elon Musk Official In-App Inbox.',
+                        () => setIsInboxOpen(true)
+                      )
+                    }
+                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#08152e] hover:bg-blue-900/50 border border-blue-800/70 text-xs sm:text-sm font-semibold text-blue-100 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-blue-300" />
+                    <span className="hidden sm:inline">Help / Messages</span>
+                    <span className="sm:hidden">Help</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#08152e] hover:bg-blue-900/50 border border-blue-800/70 text-xs sm:text-sm font-semibold text-blue-100 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                    title="Scroll back to top"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5 text-blue-300" />
+                    <span>Top</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -3027,6 +3062,7 @@ export default function App() {
                 activePage={activePage}
                 onSelectPage={handleSelectPage}
                 onPrimaryAction={handlePrimaryAction}
+                onBackToHome={() => handleSelectFeature('hub')}
               />
             )}
           </div>

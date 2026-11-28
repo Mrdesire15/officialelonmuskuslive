@@ -392,12 +392,107 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
         </div>
       </div>
 
+      {/* EASY QUICK-START GUIDE FOR EFFORTLESS NAVIGATION */}
+      <div className="rounded-2xl bg-[#071226]/95 border border-blue-700/70 p-4 sm:p-6 space-y-4 shadow-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-lg sm:text-xl font-bold text-white">
+              Where Would You Like to Go?
+            </h2>
+            <p className="text-sm text-slate-200">
+              Tap one of the four large buttons below to jump straight to what you need.
+            </p>
+          </div>
+          <span className="self-start sm:self-center px-3 py-1 rounded-full bg-blue-600/25 border border-blue-400/50 text-xs font-bold text-blue-100">
+            Quick Start Guide
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <button
+            type="button"
+            onClick={() => onSelectSection('bitcoin')}
+            className="min-h-[76px] p-4 rounded-2xl bg-[#0b1b3a] hover:bg-blue-900/55 border border-blue-600/70 hover:border-blue-400 text-left flex items-center gap-3.5 cursor-pointer transition-all shadow-md"
+          >
+            <div className="w-11 h-11 rounded-xl bg-red-600/20 border border-red-400/50 flex items-center justify-center shrink-0">
+              <Bitcoin className="w-6 h-6 text-red-400" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-bold text-white leading-snug">
+                1. Invest in Crypto
+              </div>
+              <div className="text-xs text-slate-200 mt-0.5">
+                25% return + $50/mo plan
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-blue-300 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenVip}
+            className="min-h-[76px] p-4 rounded-2xl bg-[#0b1b3a] hover:bg-blue-900/55 border border-blue-600/70 hover:border-blue-400 text-left flex items-center gap-3.5 cursor-pointer transition-all shadow-md"
+          >
+            <div className="w-11 h-11 rounded-xl bg-blue-600/25 border border-blue-400/50 flex items-center justify-center shrink-0">
+              <Award className="w-6 h-6 text-blue-300" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-bold text-white leading-snug">
+                2. VIP &amp; Fan Card
+              </div>
+              <div className="text-xs text-slate-200 mt-0.5">
+                Reserve your official pass
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-blue-300 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectSection('showroom')}
+            className="min-h-[76px] p-4 rounded-2xl bg-[#0b1b3a] hover:bg-blue-900/55 border border-blue-600/70 hover:border-blue-400 text-left flex items-center gap-3.5 cursor-pointer transition-all shadow-md"
+          >
+            <div className="w-11 h-11 rounded-xl bg-blue-600/25 border border-blue-400/50 flex items-center justify-center shrink-0">
+              <Car className="w-6 h-6 text-blue-300" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-bold text-white leading-snug">
+                3. Shop Tesla Cars
+              </div>
+              <div className="text-xs text-slate-200 mt-0.5">
+                Cars, merch &amp; flying car
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-blue-300 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenInbox}
+            className="min-h-[76px] p-4 rounded-2xl bg-[#0b1b3a] hover:bg-blue-900/55 border border-blue-600/70 hover:border-blue-400 text-left flex items-center gap-3.5 cursor-pointer transition-all shadow-md"
+          >
+            <div className="w-11 h-11 rounded-xl bg-emerald-600/20 border border-emerald-400/50 flex items-center justify-center shrink-0">
+              <Mail className="w-6 h-6 text-emerald-300" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-bold text-white leading-snug">
+                4. Messages &amp; Help
+              </div>
+              <div className="text-xs text-slate-200 mt-0.5">
+                {unreadInboxCount > 0 ? `${unreadInboxCount} unread message(s)` : 'Read inbox or ask desk'}
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-blue-300 shrink-0" />
+          </button>
+        </div>
+      </div>
+
       {/* UNIQUE INTERACTIVE FEATURE SPOTLIGHTS (DISPLAYING LIVE FEATURES DIRECTLY ON SITE) */}
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-lg font-bold text-white">Featured Live Experiences</h2>
-            <p className="text-xs text-slate-400">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-white">Featured Live Experiences</h2>
+            <p className="text-xs sm:text-sm text-slate-300">
               Preview live markets, flagship engineering, and humanitarian initiatives directly below.
             </p>
           </div>
@@ -442,7 +537,7 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
                 </span>
               </div>
 
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
                 Interactive multi-timeframe Elon Musk Cryptocurrency chart, order book depth, Spot, Monthly +$50/mo &amp;
                 verified BTC wallet QR checkout.
               </p>
@@ -451,10 +546,10 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
             <button
               type="button"
               onClick={() => onSelectSection('bitcoin')}
-              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 via-blue-700 to-red-600 hover:brightness-110 text-white text-xs font-bold flex items-center justify-between cursor-pointer transition-all"
+              className="w-full min-h-[44px] py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 via-blue-700 to-red-600 hover:brightness-110 text-white text-xs sm:text-sm font-bold flex items-center justify-between cursor-pointer transition-all"
             >
-              <span>Open Elon Musk Cryptocurrency &amp; Sentiment</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>Open Elon Musk Cryptocurrency</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
           </div>
 
@@ -477,26 +572,26 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
             </div>
 
             <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between">
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
                 Configure flagship Tesla vehicles or explore SpaceX cold-gas thruster specs in the
                 Flying Roadster Flight Lab.
               </p>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => onSelectSection('showroom')}
-                  className="py-2 px-3 rounded-xl bg-[#040a18] hover:bg-blue-950/70 border border-blue-800/70 text-xs font-semibold text-blue-200 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] py-2.5 px-3 rounded-xl bg-[#040a18] hover:bg-blue-950/70 border border-blue-700/80 text-xs sm:text-sm font-semibold text-blue-100 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Car className="w-3.5 h-3.5" />
+                  <Car className="w-4 h-4" />
                   <span>Tesla Fleet</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onSelectSection('flying-roadster')}
-                  className="py-2 px-3 rounded-xl bg-[#040a18] hover:bg-blue-950/70 border border-blue-800/70 text-xs font-semibold text-red-300 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] py-2.5 px-3 rounded-xl bg-[#040a18] hover:bg-blue-950/70 border border-blue-700/80 text-xs sm:text-sm font-semibold text-red-200 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Wind className="w-3.5 h-3.5" />
+                  <Wind className="w-4 h-4" />
                   <span>Flying Car</span>
                 </button>
               </div>
@@ -524,26 +619,26 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
             </div>
 
             <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between">
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
                 Direct humanitarian mission support worldwide alongside official NASDAQ: TSLA DRS
                 share allocations and certificates.
               </p>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={onOpenCharity}
-                  className="py-2 px-3 rounded-xl bg-[#040a18] hover:bg-blue-950/70 border border-blue-800/70 text-xs font-semibold text-rose-300 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] py-2.5 px-3 rounded-xl bg-[#040a18] hover:bg-blue-950/70 border border-blue-700/80 text-xs sm:text-sm font-semibold text-rose-200 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <HeartHandshake className="w-3.5 h-3.5" />
+                  <HeartHandshake className="w-4 h-4" />
                   <span>Charity NGO</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onSelectSection('shares')}
-                  className="py-2 px-3 rounded-xl bg-[#040a18] hover:bg-blue-950/70 border border-blue-800/70 text-xs font-semibold text-blue-200 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] py-2.5 px-3 rounded-xl bg-[#040a18] hover:bg-blue-950/70 border border-blue-700/80 text-xs sm:text-sm font-semibold text-blue-100 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <TrendingUp className="w-3.5 h-3.5" />
+                  <TrendingUp className="w-4 h-4" />
                   <span>TSLA Shares</span>
                 </button>
               </div>
@@ -606,19 +701,19 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-blue-900/50 pb-3">
           <div>
             <h2 className="font-display text-lg sm:text-xl font-bold text-white">
-              All Platform Modules
+              All Platform Sections
             </h2>
-            <p className="text-xs text-slate-400">
-              Filter by area or tap any module below to launch it cleanly.
+            <p className="text-xs sm:text-sm text-slate-200">
+              Choose a category or tap any card below to open it.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 bg-[#050d21] p-1 rounded-xl border border-blue-900/60">
+          <div className="flex flex-wrap items-center gap-1.5 bg-[#050d21] p-1.5 rounded-xl border border-blue-800/70">
             {[
-              { id: 'all' as const, label: 'All' },
-              { id: 'markets' as const, label: 'Crypto & Markets' },
+              { id: 'all' as const, label: 'Show All' },
+              { id: 'markets' as const, label: 'Crypto & Shares' },
               { id: 'tesla' as const, label: 'Tesla & SpaceX' },
-              { id: 'portals' as const, label: 'Portals & Aid' },
+              { id: 'portals' as const, label: 'VIP, Orders & Aid' },
             ].map((tab) => {
               const active = activeFilter === tab.id;
               return (
@@ -626,10 +721,10 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveFilter(tab.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                  className={`min-h-[42px] px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
                     active
-                      ? 'bg-gradient-to-r from-blue-600 to-red-600 text-white'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-gradient-to-r from-blue-600 to-red-600 text-white shadow'
+                      : 'text-slate-200 hover:text-white hover:bg-blue-950/60'
                   }`}
                 >
                   {tab.label}
@@ -639,7 +734,7 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {visibleTiles.map((tile) => {
             const Icon = tile.icon;
             const isLocked = Boolean(tile.requiresMember && !currentUser);
@@ -648,32 +743,32 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
                 key={tile.id}
                 type="button"
                 onClick={tile.onTap}
-                className="group text-left p-4 sm:p-5 rounded-2xl bg-[#071226]/90 hover:bg-[#0b1b3a] border border-blue-900/60 hover:border-blue-500/60 transition-all cursor-pointer flex flex-col justify-between gap-4"
+                className="group text-left p-5 rounded-2xl bg-[#071226]/95 hover:bg-[#0b1b3a] border border-blue-800/70 hover:border-blue-400 transition-all cursor-pointer flex flex-col justify-between gap-4 shadow-md"
               >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
-                    <span className="flex items-center gap-1.5 text-blue-300">
-                      <Icon className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 text-xs font-mono text-slate-300">
+                    <span className="flex items-center gap-1.5 text-blue-200 font-semibold">
+                      <Icon className="w-4 h-4 text-red-400 shrink-0" />
                       <span>{tile.category}</span>
                     </span>
-                    <span className="text-slate-300 font-semibold tabular-nums truncate">
+                    <span className="text-white font-bold tabular-nums truncate">
                       {tile.metaText}
                     </span>
                   </div>
 
-                  <h3 className="font-display text-base font-bold text-white group-hover:text-blue-200 transition-colors">
+                  <h3 className="font-display text-base sm:text-lg font-bold text-white group-hover:text-blue-200 transition-colors">
                     {tile.label}
                   </h3>
 
-                  <p className="text-xs text-slate-400 leading-relaxed">{tile.description}</p>
+                  <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">{tile.description}</p>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-blue-900/40 text-xs font-medium text-blue-300 group-hover:text-white transition-colors">
-                  <span>{isLocked ? 'Sign up to open' : 'Open feature'}</span>
+                <div className="flex items-center justify-between pt-3 border-t border-blue-800/60 text-xs sm:text-sm font-bold text-blue-200 group-hover:text-white transition-colors">
+                  <span>{isLocked ? 'Sign Up Free to Open' : 'Tap Here to Open'}</span>
                   {isLocked ? (
-                    <Lock className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-300" />
+                    <Lock className="w-4 h-4 text-slate-300 group-hover:text-blue-200" />
                   ) : (
-                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   )}
                 </div>
               </button>
