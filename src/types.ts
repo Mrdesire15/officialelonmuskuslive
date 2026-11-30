@@ -583,7 +583,6 @@ export interface BtcPriceAlert {
 }
 
 export type PageId =
-  | 'bitcoin'
   | 'executive'
   | 'enterprises'
   | 'flying-roadster'
@@ -601,7 +600,6 @@ export interface PageDefinition {
   commandDesc: string;
   primaryActionLabel: string;
   iconName:
-    | 'bitcoin'
     | 'sparkles'
     | 'rocket'
     | 'wind'

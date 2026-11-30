@@ -17,9 +17,7 @@ import {
   ArrowRight,
   ExternalLink,
   Lock,
-  Bitcoin,
   ArrowUpRight,
-  Gauge,
 } from 'lucide-react';
 import { GalleryImageData, ProfileData } from '../types';
 import { handleImageFallback, normalizePhotoSrc } from '../utils/photoHelper';
@@ -30,7 +28,6 @@ import { formatUsd } from '../utils/safeStorage';
 
 export type FeatureKey =
   | 'hub'
-  | 'bitcoin'
   | 'executive'
   | 'enterprises'
   | 'flying-roadster'
@@ -50,9 +47,7 @@ interface FeatureHubProps {
   unreadInboxCount: number;
   commissionPercent: number;
   memberWalletBalance: number;
-  simulatedBtcPrice: number;
   simulatedSharePrice: number;
-  btcHoldingsCount: number;
   onSelectSection: (section: Exclude<FeatureKey, 'hub'>) => void;
   onOpenLightbox: (index: number) => void;
   onOpenVip: () => void;
@@ -85,9 +80,7 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
   unreadInboxCount,
   commissionPercent,
   memberWalletBalance,
-  simulatedBtcPrice,
   simulatedSharePrice,
-  btcHoldingsCount,
   onSelectSection,
   onOpenLightbox,
   onOpenVip,
@@ -100,35 +93,12 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
 }) => {
   const [activeFilter, setActiveFilter] = useState<HubCategoryFilter>('all');
 
-  const btc24hChangePct = ((simulatedBtcPrice - 93235.8) / 93235.8) * 100;
-  const quickSentimentScore = Math.min(95, Math.max(8, Math.round(50 + btc24hChangePct * 5.2)));
-  const quickSentimentLabel =
-    quickSentimentScore >= 75
-      ? 'Extreme Greed'
-      : quickSentimentScore >= 56
-      ? 'Greed'
-      : quickSentimentScore >= 45
-      ? 'Neutral'
-      : quickSentimentScore >= 25
-      ? 'Fear'
-      : 'Extreme Fear';
-
+  const share24hChangePct = ((simulatedSharePrice - 254.2) / 254.2) * 100;
   const flagshipCarImg = REAL_CAR_ASSET_PRESETS[0]?.src || '';
   const reliefShowcaseImg = '/assets/aistudio/HEAL_35f9291a.jpg';
   const featuredGallery = gallery.slice(0, 4);
 
   const tiles: HubTile[] = [
-    {
-      id: 'bitcoin',
-      label: 'Elon Musk Cryptocurrency & Live Chart',
-      group: 'markets',
-      category: 'BTC / USDT · Terminal',
-      description:
-        'Live interactive Elon Musk Cryptocurrency chart, Fear/Greed sentiment gauge, 25% Coin Interest & $50/mo Monthly Plan.',
-      icon: Bitcoin,
-      metaText: `$${formatUsd(simulatedBtcPrice, false)}`,
-      onTap: () => onSelectSection('bitcoin'),
-    },
     {
       id: 'shares',
       label: 'TSLA Direct Shares Desk',
@@ -356,11 +326,11 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
 
               <button
                 type="button"
-                onClick={() => onSelectSection('bitcoin')}
+                onClick={() => onSelectSection('shares')}
                 className="px-5 py-3 rounded-xl bg-[#040a18] hover:bg-blue-950/80 border border-blue-500/60 text-blue-200 hover:text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer flex items-center gap-2 whitespace-nowrap shadow-md"
               >
-                <Bitcoin className="w-4 h-4 text-red-400" />
-                <span>Elon Musk Cryptocurrency</span>
+                <TrendingUp className="w-4 h-4 text-emerald-400" />
+                <span>TSLA Direct Shares</span>
               </button>
 
               <button
@@ -411,18 +381,18 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <button
             type="button"
-            onClick={() => onSelectSection('bitcoin')}
+            onClick={() => onSelectSection('shares')}
             className="min-h-[76px] p-4 rounded-2xl bg-[#0b1b3a] hover:bg-blue-900/55 border border-blue-600/70 hover:border-blue-400 text-left flex items-center gap-3.5 cursor-pointer transition-all shadow-md"
           >
-            <div className="w-11 h-11 rounded-xl bg-red-600/20 border border-red-400/50 flex items-center justify-center shrink-0">
-              <Bitcoin className="w-6 h-6 text-red-400" />
+            <div className="w-11 h-11 rounded-xl bg-emerald-600/20 border border-emerald-400/50 flex items-center justify-center shrink-0">
+              <TrendingUp className="w-6 h-6 text-emerald-400" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-bold text-white leading-snug">
-                1. Invest in Crypto
+                1. TSLA Direct Shares
               </div>
               <div className="text-xs text-slate-200 mt-0.5">
-                25% return + $50/mo plan
+                Live price &amp; DRS certificates
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-blue-300 shrink-0" />
@@ -499,56 +469,54 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* Spotlight 1: Live BTC Market & Fear/Greed Sentiment Preview */}
+          {/* Spotlight 1: NASDAQ TSLA Direct Shares & Frontier Enterprises */}
           <div className="rounded-2xl bg-[#08142b]/95 border border-blue-800/60 hover:border-blue-500/70 transition-all p-5 flex flex-col justify-between gap-4 shadow-lg">
             <div className="space-y-3">
               <div className="flex items-center justify-between text-[11px] font-mono">
                 <span className="text-blue-300 font-bold flex items-center gap-1.5">
-                  <Bitcoin className="w-4 h-4 text-red-400" />
-                  <span>BTC / USDT · Live Market</span>
+                  <TrendingUp className="w-4 h-4 text-emerald-400" />
+                  <span>NASDAQ: TSLA · Direct Equity</span>
                 </span>
-                <span className="text-slate-400 tabular-nums">
-                  {btcHoldingsCount > 0 ? `${btcHoldingsCount} Active` : 'Spot & Vault'}
-                </span>
+                <span className="text-slate-300 tabular-nums">Treasury Desk</span>
               </div>
 
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-2xl font-bold font-mono tabular-nums text-white">
-                  ${formatUsd(simulatedBtcPrice)}
+                  ${formatUsd(simulatedSharePrice)}
                 </span>
                 <span
                   className={`inline-flex items-center gap-0.5 text-xs font-mono font-bold tabular-nums ${
-                    btc24hChangePct >= 0 ? 'text-emerald-400' : 'text-red-400'
+                    share24hChangePct >= 0 ? 'text-emerald-400' : 'text-red-400'
                   }`}
                 >
                   <ArrowUpRight className="w-3.5 h-3.5" />
-                  {btc24hChangePct >= 0 ? '+' : ''}
-                  {btc24hChangePct.toFixed(2)}%
+                  {share24hChangePct >= 0 ? '+' : ''}
+                  {share24hChangePct.toFixed(2)}%
                 </span>
               </div>
 
               <div className="p-3 rounded-xl bg-[#040a18] border border-blue-900/60 flex items-center justify-between gap-2 text-xs font-mono">
-                <span className="text-slate-400 flex items-center gap-1.5">
-                  <Gauge className="w-3.5 h-3.5 text-blue-300" />
-                  <span>Sentiment:</span>
+                <span className="text-slate-300 flex items-center gap-1.5">
+                  <Rocket className="w-3.5 h-3.5 text-blue-300" />
+                  <span>Enterprises:</span>
                 </span>
-                <span className="font-bold text-white tabular-nums">
-                  {quickSentimentScore}/100 · {quickSentimentLabel}
+                <span className="font-bold text-white">
+                  SpaceX · Tesla · xAI · Starlink
                 </span>
               </div>
 
               <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                Interactive multi-timeframe Elon Musk Cryptocurrency chart, order book depth, Spot, Monthly +$50/mo &amp;
-                verified BTC wallet QR checkout.
+                Track live TSLA share pricing, inspect official DRS custody certificates, and
+                explore SpaceX, xAI, Neuralink, and Starlink ventures.
               </p>
             </div>
 
             <button
               type="button"
-              onClick={() => onSelectSection('bitcoin')}
+              onClick={() => onSelectSection('shares')}
               className="w-full min-h-[44px] py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 via-blue-700 to-red-600 hover:brightness-110 text-white text-xs sm:text-sm font-bold flex items-center justify-between cursor-pointer transition-all"
             >
-              <span>Open Elon Musk Cryptocurrency</span>
+              <span>Open TSLA Direct Shares</span>
               <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
           </div>
@@ -711,7 +679,7 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
           <div className="flex flex-wrap items-center gap-1.5 bg-[#050d21] p-1.5 rounded-xl border border-blue-800/70">
             {[
               { id: 'all' as const, label: 'Show All' },
-              { id: 'markets' as const, label: 'Crypto & Shares' },
+              { id: 'markets' as const, label: 'Shares & Rewards' },
               { id: 'tesla' as const, label: 'Tesla & SpaceX' },
               { id: 'portals' as const, label: 'VIP, Orders & Aid' },
             ].map((tab) => {

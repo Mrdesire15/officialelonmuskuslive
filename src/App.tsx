@@ -68,7 +68,6 @@ import { AboutCompaniesSection } from './components/AboutCompaniesSection';
 import { FlyingRoadsterSection } from './components/FlyingRoadsterSection';
 import { TeslaShowroomSection } from './components/TeslaShowroomSection';
 import { TeslaSharesSection } from './components/TeslaSharesSection';
-import { BitcoinInvestmentSection } from './components/BitcoinInvestmentSection';
 import { GallerySection } from './components/GallerySection';
 import { LightboxModal } from './components/LightboxModal';
 import { CaptionEditorModal } from './components/CaptionEditorModal';
@@ -554,7 +553,6 @@ export default function App() {
     try {
       if (typeof window !== 'undefined' && window.location.hash) {
         const hash = window.location.hash.replace('#', '');
-        if (hash === 'bitcoin' || hash === 'btc') return 'bitcoin';
         if (hash === 'about' || hash === 'enterprises') return 'enterprises';
         if (hash === 'flying-roadster' || hash === 'flying-car') return 'flying-roadster';
         if (hash === 'showroom' || hash === 'tesla') return 'showroom';
@@ -564,7 +562,7 @@ export default function App() {
     } catch {
       // fallback
     }
-    return 'bitcoin';
+    return 'executive';
   });
 
   // Slide-in transition animation direction when switching pages
@@ -1099,10 +1097,7 @@ export default function App() {
   };
 
   const handleSelectFeature = (feature: FeatureKey) => {
-    if (feature === 'hub' || feature === 'socials' || feature === 'bitcoin') {
-      if (feature === 'bitcoin') {
-        setActivePage('bitcoin');
-      }
+    if (feature === 'hub' || feature === 'socials') {
       setActiveFeature(feature);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -1111,7 +1106,7 @@ export default function App() {
   };
 
   const handleSelectPage = (page: PageId) => {
-    if (page !== 'executive' && page !== 'bitcoin' && !memberUser) {
+    if (page !== 'executive' && !memberUser) {
       const targetMeta = PAGES_CONFIG.find((p) => p.id === page);
       requireMemberSignup(
         `Sign up for a free member account to unlock ${targetMeta?.name || 'this section'} and full platform features.`,
@@ -1124,9 +1119,6 @@ export default function App() {
 
   const handlePrimaryAction = (pageId: PageId) => {
     switch (pageId) {
-      case 'bitcoin':
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        break;
       case 'executive':
         handleOpenRsvp('christmas-fan-card');
         break;
@@ -2821,9 +2813,7 @@ export default function App() {
                 memberWalletBalances
               ).approvedBalanceUsd
             }
-            simulatedBtcPrice={simulatedBtcPrice}
             simulatedSharePrice={simulatedSharePrice}
-            btcHoldingsCount={btcInvestments.filter((b) => b.status !== 'rejected').length}
             onSelectSection={(section) => handleSelectFeature(section)}
             onOpenLightbox={(idx) => setLightboxIndex(idx)}
             onOpenVip={() => handleOpenRsvp('christmas-fan-card')}
@@ -2915,41 +2905,6 @@ export default function App() {
                 </div>
               </div>
             </div>
-
-            {activeFeature === 'bitcoin' && (
-              <BitcoinInvestmentSection
-                currentBtcPrice={simulatedBtcPrice}
-                onAdjustBtcPrice={(nextPrice) =>
-                  setSimulatedBtcPrice(Math.min(250000, Math.max(25000, roundUsd(nextPrice))))
-                }
-                isBtcSimRunning={isBtcSimRunning}
-                onToggleBtcSim={() => setIsBtcSimRunning((prev) => !prev)}
-                investments={btcInvestments}
-                onCreateInvestment={handleCreateBtcInvestment}
-                priceAlerts={btcPriceAlerts}
-                onCreatePriceAlert={handleCreateBtcPriceAlert}
-                onDeletePriceAlert={handleDeleteBtcPriceAlert}
-                adminPaymentAccounts={adminPaymentAccounts}
-                currentUser={memberUser}
-                memberWalletBalance={
-                  computeMemberWalletStats(
-                    memberUser?.email,
-                    walletLoadRequests,
-                    memberWalletBalances
-                  ).approvedBalanceUsd
-                }
-                defaultReferralCode={appliedReferralCode}
-                commissionPercent={commissionPercent}
-                onOpenAuthModal={(tab) => handleOpenAuthModal(tab)}
-                onOpenInbox={() =>
-                  requireMemberSignup(
-                    'Sign up or sign in to open your Elon Musk Official In-App Inbox.',
-                    () => setIsInboxOpen(true)
-                  )
-                }
-                onOpenShares={() => handleSelectPage('shares')}
-              />
-            )}
 
             {activeFeature === 'executive' && (
               <HeroSection

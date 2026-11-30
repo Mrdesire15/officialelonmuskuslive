@@ -22,7 +22,6 @@ import {
   Wallet,
   Share2,
   LayoutGrid,
-  Bitcoin,
   Home,
   Type,
 } from 'lucide-react';
@@ -106,8 +105,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const getPageIcon = (iconName: string, className: string) => {
     switch (iconName) {
-      case 'bitcoin':
-        return <Bitcoin className={className} />;
       case 'sparkles':
         return <Sparkles className={className} />;
       case 'rocket':
@@ -126,7 +123,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   const handleFeatureSelect = (feature: FeatureKey) => {
-    if (feature === 'hub' || feature === 'socials' || feature === 'bitcoin') {
+    if (feature === 'hub' || feature === 'socials') {
       onSelectFeature(feature);
     } else {
       onSelectPage(feature);
@@ -164,9 +161,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const quickNavLinks: { id: FeatureKey; label: string; icon: React.ReactNode }[] = [
     { id: 'hub', label: 'Home', icon: <Home className="w-4 h-4 shrink-0" /> },
-    { id: 'bitcoin', label: 'Elon Crypto', icon: <Bitcoin className="w-4 h-4 shrink-0 text-red-400" /> },
     { id: 'shares', label: 'Tesla Shares', icon: <TrendingUp className="w-4 h-4 shrink-0 text-emerald-400" /> },
     { id: 'showroom', label: 'Tesla Cars', icon: <Car className="w-4 h-4 shrink-0 text-blue-300" /> },
+    { id: 'flying-roadster', label: 'Flying Car', icon: <Wind className="w-4 h-4 shrink-0 text-red-400" /> },
     { id: 'enterprises', label: 'Companies', icon: <Rocket className="w-4 h-4 shrink-0 text-blue-300" /> },
   ];
 
@@ -343,7 +340,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     {PAGES_CONFIG.map((page) => {
                       const isActive = activeFeature === page.id;
                       const isLockedChapter =
-                        !currentUser && page.id !== 'executive' && page.id !== 'bitcoin';
+                        !currentUser && page.id !== 'executive';
                       return (
                         <button
                           key={page.id}
@@ -520,15 +517,15 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         <button
           type="button"
-          onClick={() => handleFeatureSelect('bitcoin')}
+          onClick={() => handleFeatureSelect('flying-roadster')}
           className={`flex flex-col items-center justify-center gap-1 text-[11px] font-bold cursor-pointer transition-colors ${
-            activeFeature === 'bitcoin'
+            activeFeature === 'flying-roadster'
               ? 'text-white bg-blue-600/25 border-t-2 border-blue-400'
               : 'text-slate-300 hover:text-white'
           }`}
         >
-          <Bitcoin className="w-5 h-5 text-red-400" />
-          <span className="truncate max-w-[70px]">Crypto</span>
+          <Wind className="w-5 h-5 text-red-400" />
+          <span className="truncate max-w-[70px]">Flying Car</span>
         </button>
 
         <button

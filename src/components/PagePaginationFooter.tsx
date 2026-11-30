@@ -10,7 +10,6 @@ import {
   Camera,
   Sparkles,
   TrendingUp,
-  Bitcoin,
   Home,
 } from 'lucide-react';
 import { PageId } from '../types';
@@ -54,8 +53,6 @@ export const PagePaginationFooter: React.FC<PagePaginationFooterProps> = ({
 
   const getActionIcon = (id: PageId) => {
     switch (id) {
-      case 'bitcoin':
-        return <Bitcoin className="w-4 h-4 text-blue-300" />;
       case 'executive':
         return <Award className="w-4 h-4 text-blue-300" />;
       case 'enterprises':
