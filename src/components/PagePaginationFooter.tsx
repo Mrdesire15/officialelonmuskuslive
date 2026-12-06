@@ -11,6 +11,7 @@ import {
   Sparkles,
   TrendingUp,
   Home,
+  Gift,
 } from 'lucide-react';
 import { PageId } from '../types';
 import { PAGES_CONFIG } from '../data/pagesData';
@@ -53,6 +54,8 @@ export const PagePaginationFooter: React.FC<PagePaginationFooterProps> = ({
 
   const getActionIcon = (id: PageId) => {
     switch (id) {
+      case 'christmas-gifts':
+        return <Gift className="w-4 h-4 text-amber-300" />;
       case 'executive':
         return <Award className="w-4 h-4 text-blue-300" />;
       case 'enterprises':

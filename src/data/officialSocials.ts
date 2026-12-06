@@ -1,6 +1,6 @@
 export interface OfficialSocialPlatform {
   id: string;
-  platform: 'X' | 'YouTube';
+  platform: 'X' | 'Telegram' | 'YouTube';
   entityName: string;
   handle: string;
   url: string;
@@ -9,6 +9,7 @@ export interface OfficialSocialPlatform {
 }
 
 export const PRIMARY_ELON_X_URL = 'https://x.com/elonmusk?s=21';
+export const PRIMARY_ELON_TELEGRAM_URL = 'https://t.me/officialelonmusknow';
 
 export const OFFICIAL_ELON_SOCIALS: OfficialSocialPlatform[] = [
   {
@@ -17,7 +18,16 @@ export const OFFICIAL_ELON_SOCIALS: OfficialSocialPlatform[] = [
     entityName: 'Elon Musk (Official Personal)',
     handle: '@elonmusk',
     url: PRIMARY_ELON_X_URL,
-    role: 'Primary Official Elon Musk Social Media Platform',
+    role: 'Primary Official Elon Musk X Profile',
+    isPrimaryPersonal: true,
+  },
+  {
+    id: 'elon-telegram',
+    platform: 'Telegram',
+    entityName: 'Elon Musk (Official Telegram Channel)',
+    handle: '@officialelonmusknow',
+    url: PRIMARY_ELON_TELEGRAM_URL,
+    role: 'Primary Official Elon Musk Telegram Channel',
     isPrimaryPersonal: true,
   },
   {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowUp, ExternalLink } from 'lucide-react';
-import { PRIMARY_ELON_X_URL } from '../data/officialSocials';
+import { PRIMARY_ELON_TELEGRAM_URL, PRIMARY_ELON_X_URL } from '../data/officialSocials';
 import type { FeatureKey } from './FeatureHub';
 
 interface FooterProps {
@@ -47,6 +47,16 @@ export const Footer: React.FC<FooterProps> = ({
             className="inline-flex items-center gap-1 text-blue-300 hover:text-white transition-colors whitespace-nowrap py-1"
           >
             <span>𝕏 @elonmusk</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+
+          <a
+            href={PRIMARY_ELON_TELEGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-sky-300 hover:text-white transition-colors whitespace-nowrap py-1"
+          >
+            <span>Telegram @officialelonmusknow</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
 

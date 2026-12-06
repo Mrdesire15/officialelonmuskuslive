@@ -24,6 +24,7 @@ import {
   LayoutGrid,
   Home,
   Type,
+  Gift,
 } from 'lucide-react';
 import { PageId } from '../types';
 import { PAGES_CONFIG } from '../data/pagesData';
@@ -105,6 +106,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const getPageIcon = (iconName: string, className: string) => {
     switch (iconName) {
+      case 'gift':
+        return <Gift className={className} />;
       case 'sparkles':
         return <Sparkles className={className} />;
       case 'rocket':
@@ -161,10 +164,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const quickNavLinks: { id: FeatureKey; label: string; icon: React.ReactNode }[] = [
     { id: 'hub', label: 'Home', icon: <Home className="w-4 h-4 shrink-0" /> },
+    { id: 'christmas-gifts', label: 'Christmas Gifts', icon: <Gift className="w-4 h-4 shrink-0 text-amber-300" /> },
     { id: 'shares', label: 'Tesla Shares', icon: <TrendingUp className="w-4 h-4 shrink-0 text-emerald-400" /> },
     { id: 'showroom', label: 'Tesla Cars', icon: <Car className="w-4 h-4 shrink-0 text-blue-300" /> },
     { id: 'flying-roadster', label: 'Flying Car', icon: <Wind className="w-4 h-4 shrink-0 text-red-400" /> },
-    { id: 'enterprises', label: 'Companies', icon: <Rocket className="w-4 h-4 shrink-0 text-blue-300" /> },
   ];
 
   return (
@@ -340,7 +343,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     {PAGES_CONFIG.map((page) => {
                       const isActive = activeFeature === page.id;
                       const isLockedChapter =
-                        !currentUser && page.id !== 'executive';
+                        !currentUser && page.id !== 'executive' && page.id !== 'christmas-gifts';
                       return (
                         <button
                           key={page.id}
@@ -517,15 +520,15 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         <button
           type="button"
-          onClick={() => handleFeatureSelect('flying-roadster')}
+          onClick={() => handleFeatureSelect('christmas-gifts')}
           className={`flex flex-col items-center justify-center gap-1 text-[11px] font-bold cursor-pointer transition-colors ${
-            activeFeature === 'flying-roadster'
-              ? 'text-white bg-blue-600/25 border-t-2 border-blue-400'
+            activeFeature === 'christmas-gifts'
+              ? 'text-white bg-red-600/25 border-t-2 border-amber-300'
               : 'text-slate-300 hover:text-white'
           }`}
         >
-          <Wind className="w-5 h-5 text-red-400" />
-          <span className="truncate max-w-[70px]">Flying Car</span>
+          <Gift className="w-5 h-5 text-amber-300" />
+          <span className="truncate max-w-[70px]">Gifts</span>
         </button>
 
         <button

@@ -18,16 +18,20 @@ import {
   ExternalLink,
   Lock,
   ArrowUpRight,
+  Gift,
+  Send,
 } from 'lucide-react';
 import { GalleryImageData, ProfileData } from '../types';
 import { handleImageFallback, normalizePhotoSrc } from '../utils/photoHelper';
-import { PRIMARY_ELON_X_URL } from '../data/officialSocials';
+import { PRIMARY_ELON_TELEGRAM_URL, PRIMARY_ELON_X_URL } from '../data/officialSocials';
 import { REAL_CAR_ASSET_PRESETS } from '../data/teslaVehicles';
 import { MemberAccountSnapshot } from '../utils/memberAuth';
 import { formatUsd } from '../utils/safeStorage';
+import christmasVaultImg from '../assets/images/christmas_gift_showcase_1796588701331.jpg';
 
 export type FeatureKey =
   | 'hub'
+  | 'christmas-gifts'
   | 'executive'
   | 'enterprises'
   | 'flying-roadster'
@@ -48,6 +52,7 @@ interface FeatureHubProps {
   commissionPercent: number;
   memberWalletBalance: number;
   simulatedSharePrice: number;
+  christmasGiftsCount?: number;
   onSelectSection: (section: Exclude<FeatureKey, 'hub'>) => void;
   onOpenLightbox: (index: number) => void;
   onOpenVip: () => void;
@@ -81,6 +86,7 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
   commissionPercent,
   memberWalletBalance,
   simulatedSharePrice,
+  christmasGiftsCount = 0,
   onSelectSection,
   onOpenLightbox,
   onOpenVip,
@@ -99,6 +105,17 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
   const featuredGallery = gallery.slice(0, 4);
 
   const tiles: HubTile[] = [
+    {
+      id: 'christmas-gifts',
+      label: 'Christmas Mystery Gift Wheel',
+      group: 'portals',
+      category: 'Holiday Spin & Win',
+      description:
+        'Sealed holiday mystery prizes revealed only when you win on the wheel. Top up Spin Coins via Site Wallet or Gift Card.',
+      icon: Gift,
+      metaText: christmasGiftsCount > 0 ? `${christmasGiftsCount} Won` : 'Mystery Wheel',
+      onTap: () => onSelectSection('christmas-gifts'),
+    },
     {
       id: 'shares',
       label: 'TSLA Direct Shares Desk',
@@ -223,10 +240,11 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
       id: 'socials',
       label: 'Official Social Platforms',
       group: 'portals',
-      category: 'Verified Channels',
-      description: 'Official Elon Musk X (@elonmusk) and venture broadcast channels.',
+      category: '𝕏 & Telegram',
+      description:
+        'Official Elon Musk X (@elonmusk), Telegram (@officialelonmusknow), and venture broadcast channels.',
       icon: Share2,
-      metaText: '@elonmusk',
+      metaText: '@elonmusk · @officialelonmusknow',
       onTap: () => onSelectSection('socials'),
     },
   ];
@@ -306,9 +324,19 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
                   href={PRIMARY_ELON_X_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#040a18]/90 hover:bg-blue-950 border border-blue-500/50 text-blue-300 hover:text-white font-semibold transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#040a18]/90 hover:bg-blue-950 border border-blue-500/60 text-blue-200 hover:text-white font-semibold transition-colors"
                 >
                   <span>𝕏 @elonmusk</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+                <a
+                  href={PRIMARY_ELON_TELEGRAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#040a18]/90 hover:bg-blue-950 border border-sky-500/60 text-sky-200 hover:text-white font-semibold transition-colors"
+                >
+                  <Send className="w-3.5 h-3.5 text-sky-300" />
+                  <span>Telegram @officialelonmusknow</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
@@ -318,8 +346,17 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-1">
               <button
                 type="button"
+                onClick={() => onSelectSection('christmas-gifts')}
+                className="px-5 py-3 rounded-xl bg-gradient-to-r from-red-600 via-red-700 to-blue-700 hover:brightness-110 text-white font-bold text-xs sm:text-sm transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shadow-lg shadow-red-950/60 border border-amber-300/40"
+              >
+                <Gift className="w-4 h-4 text-amber-300" />
+                <span>Christmas Gift Spin &amp; Win</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={onOpenVip}
-                className="px-5 py-3 rounded-xl bg-gradient-to-r from-blue-600 via-blue-700 to-red-600 hover:brightness-110 text-white font-bold text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap shadow-lg shadow-blue-950/60"
+                className="px-5 py-3 rounded-xl bg-[#040a18] hover:bg-blue-950/80 border border-blue-500/60 text-blue-200 hover:text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap shadow-md"
               >
                 Reserve VIP / Fan Card
               </button>
@@ -381,21 +418,21 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <button
             type="button"
-            onClick={() => onSelectSection('shares')}
-            className="min-h-[76px] p-4 rounded-2xl bg-[#0b1b3a] hover:bg-blue-900/55 border border-blue-600/70 hover:border-blue-400 text-left flex items-center gap-3.5 cursor-pointer transition-all shadow-md"
+            onClick={() => onSelectSection('christmas-gifts')}
+            className="min-h-[76px] p-4 rounded-2xl bg-[#0b1b3a] hover:bg-red-950/50 border border-red-500/60 hover:border-amber-300 text-left flex items-center gap-3.5 cursor-pointer transition-all shadow-md"
           >
-            <div className="w-11 h-11 rounded-xl bg-emerald-600/20 border border-emerald-400/50 flex items-center justify-center shrink-0">
-              <TrendingUp className="w-6 h-6 text-emerald-400" />
+            <div className="w-11 h-11 rounded-xl bg-red-600/20 border border-amber-400/50 flex items-center justify-center shrink-0">
+              <Gift className="w-6 h-6 text-amber-300" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-bold text-white leading-snug">
-                1. TSLA Direct Shares
+                1. Christmas Gift Wheel
               </div>
               <div className="text-xs text-slate-200 mt-0.5">
-                Live price &amp; DRS certificates
+                Spin to reveal hidden prizes
               </div>
             </div>
-            <ArrowRight className="w-4 h-4 text-blue-300 shrink-0" />
+            <ArrowRight className="w-4 h-4 text-amber-300 shrink-0" />
           </button>
 
           <button
@@ -469,56 +506,40 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* Spotlight 1: NASDAQ TSLA Direct Shares & Frontier Enterprises */}
-          <div className="rounded-2xl bg-[#08142b]/95 border border-blue-800/60 hover:border-blue-500/70 transition-all p-5 flex flex-col justify-between gap-4 shadow-lg">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-[11px] font-mono">
-                <span className="text-blue-300 font-bold flex items-center gap-1.5">
-                  <TrendingUp className="w-4 h-4 text-emerald-400" />
-                  <span>NASDAQ: TSLA · Direct Equity</span>
-                </span>
-                <span className="text-slate-300 tabular-nums">Treasury Desk</span>
+          {/* Spotlight 1: Sealed Christmas Mystery Gift Wheel */}
+          <div className="rounded-2xl bg-[#08142b]/95 border border-red-500/60 hover:border-amber-400 transition-all overflow-hidden flex flex-col justify-between shadow-lg">
+            <div className="relative aspect-[16/9] bg-[#040a18] overflow-hidden">
+              <img
+                src={normalizePhotoSrc(christmasVaultImg)}
+                alt="Sealed Christmas Velvet Mystery Gift Boxes"
+                loading="eager"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={(e) => handleImageFallback(e)}
+                className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#08142b] via-transparent to-transparent" />
+              <div className="absolute bottom-2.5 left-4 right-4 flex items-center justify-between text-[11px] font-mono">
+                <span className="text-white font-bold">Christmas Mystery Wheel</span>
+                <span className="text-amber-300 font-bold">Gifts Sealed Until Win</span>
               </div>
-
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-2xl font-bold font-mono tabular-nums text-white">
-                  ${formatUsd(simulatedSharePrice)}
-                </span>
-                <span
-                  className={`inline-flex items-center gap-0.5 text-xs font-mono font-bold tabular-nums ${
-                    share24hChangePct >= 0 ? 'text-emerald-400' : 'text-red-400'
-                  }`}
-                >
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                  {share24hChangePct >= 0 ? '+' : ''}
-                  {share24hChangePct.toFixed(2)}%
-                </span>
-              </div>
-
-              <div className="p-3 rounded-xl bg-[#040a18] border border-blue-900/60 flex items-center justify-between gap-2 text-xs font-mono">
-                <span className="text-slate-300 flex items-center gap-1.5">
-                  <Rocket className="w-3.5 h-3.5 text-blue-300" />
-                  <span>Enterprises:</span>
-                </span>
-                <span className="font-bold text-white">
-                  SpaceX · Tesla · xAI · Starlink
-                </span>
-              </div>
-
-              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                Track live TSLA share pricing, inspect official DRS custody certificates, and
-                explore SpaceX, xAI, Neuralink, and Starlink ventures.
-              </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onSelectSection('shares')}
-              className="w-full min-h-[44px] py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 via-blue-700 to-red-600 hover:brightness-110 text-white text-xs sm:text-sm font-bold flex items-center justify-between cursor-pointer transition-all"
-            >
-              <span>Open TSLA Direct Shares</span>
-              <ArrowRight className="w-4 h-4 shrink-0" />
-            </button>
+            <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between">
+              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                Spin the holiday wheel using Spin Coins—prizes stay sealed and are revealed only
+                when you land on a winning slot.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => onSelectSection('christmas-gifts')}
+                className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-red-600 to-blue-600 hover:brightness-110 text-white text-xs sm:text-sm font-bold flex items-center justify-between cursor-pointer transition-all"
+              >
+                <span>Open Christmas Gift Wheel</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </button>
+            </div>
           </div>
 
           {/* Spotlight 2: Tesla Model S Plaid & Flying Roadster */}

@@ -16,7 +16,11 @@ import { FAMOUS_QUOTES } from '../data/initialData';
 import { VipTier } from './RsvpModal';
 import { handleImageFallback, normalizePhotoSrc } from '../utils/photoHelper';
 import { PWAInstallButton } from './PWAInstallButton';
-import { OFFICIAL_ELON_SOCIALS, PRIMARY_ELON_X_URL } from '../data/officialSocials';
+import {
+  OFFICIAL_ELON_SOCIALS,
+  PRIMARY_ELON_TELEGRAM_URL,
+  PRIMARY_ELON_X_URL,
+} from '../data/officialSocials';
 
 interface HeroSectionProps {
   profile: ProfileData;
@@ -346,20 +350,32 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   </p>
                 </div>
 
-                {/* Official Elon Musk Social Media Platforms */}
+                {/* Official Elon Musk Social Media Platforms (X & Telegram First) */}
                 <div className="mt-4 pt-3.5 border-t border-blue-900/60 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                     <span className="font-semibold text-blue-200">Official Social Media Platforms</span>
-                    <a
-                      href={PRIMARY_ELON_X_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-white hover:text-blue-200 font-semibold transition-colors whitespace-nowrap shrink-0"
-                    >
-                      <span>𝕏</span>
-                      <span>@elonmusk</span>
-                      <ExternalLink className="w-3 h-3 text-blue-300" />
-                    </a>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <a
+                        href={PRIMARY_ELON_X_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-white hover:text-blue-200 font-semibold transition-colors whitespace-nowrap shrink-0"
+                      >
+                        <span>𝕏</span>
+                        <span>@elonmusk</span>
+                        <ExternalLink className="w-3 h-3 text-blue-300" />
+                      </a>
+                      <a
+                        href={PRIMARY_ELON_TELEGRAM_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-sky-200 hover:text-white font-semibold transition-colors whitespace-nowrap shrink-0"
+                      >
+                        <span>Telegram</span>
+                        <span>@officialelonmusknow</span>
+                        <ExternalLink className="w-3 h-3 text-sky-300" />
+                      </a>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-300">
@@ -381,16 +397,27 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 </div>
 
                 {/* Card Footer action */}
-                <div className="mt-4 pt-3.5 border-t border-blue-900/60 flex items-center justify-between gap-3 text-xs">
-                  <a
-                    href={PRIMARY_ELON_X_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold text-slate-200 hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
-                  >
-                    <span>Official Elon Musk X</span>
-                    <ExternalLink className="w-3 h-3 text-blue-300" />
-                  </a>
+                <div className="mt-4 pt-3.5 border-t border-blue-900/60 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <a
+                      href={PRIMARY_ELON_X_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-slate-200 hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                    >
+                      <span>Official X (@elonmusk)</span>
+                      <ExternalLink className="w-3 h-3 text-blue-300" />
+                    </a>
+                    <a
+                      href={PRIMARY_ELON_TELEGRAM_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-sky-200 hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                    >
+                      <span>Telegram (@officialelonmusknow)</span>
+                      <ExternalLink className="w-3 h-3 text-sky-300" />
+                    </a>
+                  </div>
                   <button
                     onClick={() => {
                       if (onSelectPage) onSelectPage('gallery');

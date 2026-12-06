@@ -1,10 +1,13 @@
 import React from 'react';
-import { ExternalLink } from 'lucide-react';
-import { OFFICIAL_ELON_SOCIALS, PRIMARY_ELON_X_URL } from '../data/officialSocials';
+import { ExternalLink, Send } from 'lucide-react';
+import {
+  OFFICIAL_ELON_SOCIALS,
+  PRIMARY_ELON_TELEGRAM_URL,
+  PRIMARY_ELON_X_URL,
+} from '../data/officialSocials';
 
 export const OfficialSocialsSection: React.FC = () => {
-  const primarySocial =
-    OFFICIAL_ELON_SOCIALS.find((s) => s.isPrimaryPersonal) || OFFICIAL_ELON_SOCIALS[0];
+  const primarySocials = OFFICIAL_ELON_SOCIALS.filter((s) => s.isPrimaryPersonal);
   const otherSocials = OFFICIAL_ELON_SOCIALS.filter((s) => !s.isPrimaryPersonal);
 
   return (
@@ -16,36 +19,53 @@ export const OfficialSocialsSection: React.FC = () => {
         <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
           Official Elon Musk Social Media Platforms
         </h2>
-        <p className="text-sm text-slate-300 max-w-2xl">
-          Direct official accounts for Elon Musk personal dispatches and his frontier engineering enterprises.
+        <p className="text-sm text-slate-200 max-w-2xl">
+          Direct official personal channels on 𝕏 (@elonmusk) and Telegram (@officialelonmusknow),
+          followed by verified venture accounts.
         </p>
       </div>
 
-      {/* Primary Official Personal X Platform */}
-      <a
-        href={PRIMARY_ELON_X_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="block p-6 rounded-2xl bg-[#071226]/95 hover:bg-[#0b1b3a] border border-blue-500/60 hover:border-blue-400 transition-all group"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="text-xs font-mono text-red-300 font-semibold">
-              Primary Official Elon Musk Account · {primarySocial.platform}
-            </div>
-            <h3 className="font-display text-xl sm:text-2xl font-bold text-white group-hover:text-blue-200 transition-colors">
-              {primarySocial.entityName} ({primarySocial.handle})
-            </h3>
-            <p className="text-xs text-slate-300">
-              {primarySocial.url}
-            </p>
-          </div>
-          <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600/25 border border-blue-400/50 text-white text-xs font-semibold whitespace-nowrap shrink-0">
-            <span>Open Official 𝕏 Profile</span>
-            <ExternalLink className="w-4 h-4 text-blue-300" />
-          </div>
-        </div>
-      </a>
+      {/* Primary Official Personal X & Telegram Channels (Displayed First) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {primarySocials.map((social) => {
+          const isTelegram = social.platform === 'Telegram';
+          const href = isTelegram ? PRIMARY_ELON_TELEGRAM_URL : PRIMARY_ELON_X_URL;
+          return (
+            <a
+              key={social.id}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block p-6 rounded-2xl bg-[#071226]/95 hover:bg-[#0b1b3a] border border-blue-500/60 hover:border-blue-400 transition-all group shadow-lg"
+            >
+              <div className="flex flex-col justify-between h-full gap-4">
+                <div className="space-y-1.5">
+                  <div className="text-xs font-mono text-red-300 font-semibold flex items-center gap-1.5">
+                    {isTelegram ? (
+                      <Send className="w-3.5 h-3.5 text-sky-300" />
+                    ) : (
+                      <span className="text-white font-bold">𝕏</span>
+                    )}
+                    <span>Primary Official Channel · {social.platform}</span>
+                  </div>
+                  <h3 className="font-display text-xl font-bold text-white group-hover:text-blue-200 transition-colors">
+                    {social.handle}
+                  </h3>
+                  <div className="text-sm text-slate-200 font-medium">{social.entityName}</div>
+                  <p className="text-xs text-slate-300 break-all">{social.url}</p>
+                </div>
+
+                <div className="inline-flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-blue-600/25 border border-blue-400/50 text-white text-xs sm:text-sm font-semibold">
+                  <span>
+                    {isTelegram ? 'Open Official Telegram' : 'Open Official 𝕏 Profile'}
+                  </span>
+                  <ExternalLink className="w-4 h-4 text-blue-300 shrink-0" />
+                </div>
+              </div>
+            </a>
+          );
+        })}
+      </div>
 
       {/* Official Venture Accounts */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

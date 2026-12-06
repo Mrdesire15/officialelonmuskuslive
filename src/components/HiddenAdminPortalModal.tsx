@@ -34,7 +34,8 @@ import {
   QrCode,
   Maximize2,
   BookOpen,
-  Bitcoin
+  Bitcoin,
+  Coins
 } from 'lucide-react';
 import {
   TeslaOrder,
@@ -51,6 +52,7 @@ import {
   OfficialWalletSymbol,
   WalletLoadRequest,
   BitcoinInvestmentRecord,
+  SpinCoinRechargeRequest,
 } from '../types';
 import {
   OFFICIAL_COMPANY_WALLETS,
@@ -120,6 +122,9 @@ interface HiddenAdminPortalModalProps {
   btcInvestments?: BitcoinInvestmentRecord[];
   onApproveBtcInvestment?: (investmentId: string, notes?: string) => void;
   onRejectBtcInvestment?: (investmentId: string, reason?: string) => void;
+  spinCoinRecharges?: SpinCoinRechargeRequest[];
+  onApproveSpinCoinRecharge?: (requestId: string, notes?: string) => void;
+  onRejectSpinCoinRecharge?: (requestId: string, reason?: string) => void;
 }
 
 export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
@@ -165,10 +170,14 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
   btcInvestments = [],
   onApproveBtcInvestment,
   onRejectBtcInvestment,
+  spinCoinRecharges = [],
+  onApproveSpinCoinRecharge,
+  onRejectSpinCoinRecharge,
 }) => {
   const [activeTab, setActiveTab] = useState<'approvals' | 'accounts' | 'add_car' | 'messages' | 'fleet' | 'referrals'>('approvals');
-  const [approvalCategory, setApprovalCategory] = useState<'vehicles' | 'shares' | 'btc' | 'vip' | 'charity'>('vehicles');
+  const [approvalCategory, setApprovalCategory] = useState<'vehicles' | 'shares' | 'btc' | 'vip' | 'charity' | 'spin_coins'>('vehicles');
   const [approvalNotes, setApprovalNotes] = useState<{ [orderId: string]: string }>({});
+  const [spinCoinNotes, setSpinCoinNotes] = useState<{ [requestId: string]: string }>({});
   const [shareApprovalNotes, setShareApprovalNotes] = useState<{ [orderId: string]: string }>({});
   const [btcApprovalNotes, setBtcApprovalNotes] = useState<{ [investmentId: string]: string }>({});
   const [vipApprovalNotes, setVipApprovalNotes] = useState<{ [ticketId: string]: string }>({});
@@ -388,12 +397,23 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
   const pendingBtcInvestments = btcInvestments.filter((b) => !b.status || b.status === 'pending_admin_approval');
   const approvedBtcInvestments = btcInvestments.filter((b) => b.status === 'approved');
 
+  const pendingSpinCoinRecharges = spinCoinRecharges.filter((r) => !r.status || r.status === 'pending_admin_approval');
+  const approvedSpinCoinRecharges = spinCoinRecharges.filter((r) => r.status === 'approved');
+
   const totalPending =
     pendingOrders.length +
     pendingShareOrders.length +
     pendingBtcInvestments.length +
     pendingVipRequests.length +
-    pendingCharityTotal;
+    pendingCharityTotal +
+    pendingSpinCoinRecharges.length;
+
+  const filteredSpinCoinRecharges = spinCoinRecharges.filter((r) => {
+    if (approvalFilter === 'pending') return !r.status || r.status === 'pending_admin_approval';
+    if (approvalFilter === 'approved') return r.status === 'approved';
+    if (approvalFilter === 'rejected') return r.status === 'rejected';
+    return true;
+  });
 
   const filteredBtcInvestments = btcInvestments.filter((b) => {
     if (approvalFilter === 'pending') return !b.status || b.status === 'pending_admin_approval';
@@ -731,6 +751,24 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                   </span>
                 )}
               </button>
+
+              <button
+                type="button"
+                onClick={() => setApprovalCategory('spin_coins')}
+                className={`flex-1 min-w-[160px] py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                  approvalCategory === 'spin_coins'
+                    ? 'bg-gradient-to-r from-amber-500 to-red-600 text-white shadow-md'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Coins className="w-4 h-4" />
+                <span>Spin Coins ({spinCoinRecharges.length})</span>
+                {pendingSpinCoinRecharges.length > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-red-950 border border-amber-400/50 text-amber-200 font-mono tabular-nums font-bold">
+                    {pendingSpinCoinRecharges.length} pending
+                  </span>
+                )}
+              </button>
             </div>
 
             {/* Summary Counters */}
@@ -748,6 +786,8 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                     ? pendingBtcInvestments.length
                     : approvalCategory === 'vip'
                     ? pendingVipRequests.length
+                    : approvalCategory === 'spin_coins'
+                    ? pendingSpinCoinRecharges.length
                     : pendingCharityTotal}
                 </div>
                 <div className="text-[11px] text-slate-400 mt-0.5">
@@ -759,6 +799,8 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                     ? 'Verify incoming BTC wallet settlement / ledger allocation'
                     : approvalCategory === 'vip'
                     ? 'Review VIP Greet & Meet clearance and plaque issuance'
+                    : approvalCategory === 'spin_coins'
+                    ? 'Verify Site Wallet TXIDs & Gift Cards before crediting Spin Coins'
                     : 'Charity NGO donations & war/terrorism support requests awaiting approval'}
                 </div>
               </div>
@@ -776,6 +818,8 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                     ? approvedBtcInvestments.length
                     : approvalCategory === 'vip'
                     ? approvedVipRequests.length
+                    : approvalCategory === 'spin_coins'
+                    ? approvedSpinCoinRecharges.length
                     : approvedCharityDonations.length + approvedCharitySupport.length}
                 </div>
                 <div className="text-[11px] text-slate-400 mt-0.5">
@@ -793,6 +837,8 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                     ? 'Total Elon Musk Cryptocurrency Allocations'
                     : approvalCategory === 'vip'
                     ? 'Total VIP Pass Requests'
+                    : approvalCategory === 'spin_coins'
+                    ? 'Total Spin Coin Purchases'
                     : 'Total Charity & Support Filings'}
                 </div>
                 <div className="text-2xl font-bold font-mono tabular-nums text-white mt-1">
@@ -802,6 +848,8 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                     ? shareOrders.length
                     : approvalCategory === 'btc'
                     ? btcInvestments.length
+                    : approvalCategory === 'spin_coins'
+                    ? spinCoinRecharges.length
                     : vipRequests.length}
                 </div>
                 <div className="text-[11px] text-slate-400 mt-0.5">
@@ -809,6 +857,8 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                     ? 'Total gross revenue across fleet pre-orders'
                     : approvalCategory === 'shares'
                     ? 'Gross treasury capital across equity tranches'
+                    : approvalCategory === 'spin_coins'
+                    ? 'Site Wallet & Gift Card funded Spin Coin recharges'
                     : 'Executive VIP Greet & Meet security clearances'}
                 </div>
               </div>
@@ -825,7 +875,7 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                       : 'bg-[#08142b] border border-blue-900/50 text-slate-300 hover:text-white'
                   }`}
                 >
-                  Pending Review ({approvalCategory === 'vehicles' ? pendingOrders.length : approvalCategory === 'shares' ? pendingShareOrders.length : pendingVipRequests.length})
+                  Pending Review ({approvalCategory === 'vehicles' ? pendingOrders.length : approvalCategory === 'shares' ? pendingShareOrders.length : approvalCategory === 'spin_coins' ? pendingSpinCoinRecharges.length : pendingVipRequests.length})
                 </button>
                 <button
                   onClick={() => setApprovalFilter('approved')}
@@ -1905,6 +1955,139 @@ export const HiddenAdminPortalModal: React.FC<HiddenAdminPortalModalProps> = ({
                           ) : (
                             <div className="pt-2.5 text-[11px] font-mono text-slate-400">
                               {inv.approvalNotes || 'Reviewed by Elon Musk Official Management Table'}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Spin Coin Recharge Approvals View (Site Wallet & Gift Card Only) */}
+            {approvalCategory === 'spin_coins' && (
+              <div>
+                {filteredSpinCoinRecharges.length === 0 ? (
+                  <div className="p-12 text-center rounded-2xl bg-[#08142b] border border-blue-900/60 text-slate-400 text-xs">
+                    <Coins className="w-10 h-10 text-amber-400 mx-auto mb-2 opacity-60" />
+                    No Spin Coin recharge requests matching the &ldquo;{approvalFilter}&rdquo; filter.
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {filteredSpinCoinRecharges.map((req) => {
+                      const isPending = !req.status || req.status === 'pending_admin_approval';
+                      const isApproved = req.status === 'approved';
+                      return (
+                        <div
+                          key={req.requestId}
+                          className={`p-5 rounded-2xl border transition-all ${
+                            isPending
+                              ? 'bg-gradient-to-r from-amber-950/25 via-[#08142b] to-red-950/25 border-amber-500/50 shadow-lg'
+                              : isApproved
+                              ? 'bg-[#08142b] border-emerald-500/40'
+                              : 'bg-[#050d20] border-blue-900/50'
+                          }`}
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-blue-900/50">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                                <span className="font-bold text-amber-300">{req.requestId}</span>
+                                <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-200 border border-blue-500/40 text-[10px] font-bold">
+                                  {req.fundingMethod === 'site_wallet' ? 'SITE WALLET ADDRESS' : 'GIFT CARD'}
+                                </span>
+                                <span className="text-slate-400">{req.dateStr}</span>
+                              </div>
+                              <h4 className="font-display font-bold text-base text-white mt-0.5 tabular-nums">
+                                ${req.amountUsd.toLocaleString()} USD → {req.totalCoins} Spin Coins ({req.spinsUnlocked} Spins)
+                              </h4>
+                              <div className="text-xs text-slate-300">
+                                Fan: <strong className="text-white">{req.fanName}</strong> ({req.fanEmail})
+                                {' · '}
+                                Base: {req.baseCoins} + {req.bonusPercent}% Bonus (+{req.bonusCoins})
+                              </div>
+                            </div>
+                            <span
+                              className={`text-xs font-mono font-bold px-2.5 py-1 rounded-lg ${
+                                isApproved
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : isPending
+                                  ? 'bg-amber-500/20 text-amber-200'
+                                  : 'bg-red-500/20 text-red-300'
+                              }`}
+                            >
+                              {isApproved ? 'CREDITED' : isPending ? 'PENDING VERIFICATION' : 'REJECTED'}
+                            </span>
+                          </div>
+
+                          <div className="py-3 text-xs text-slate-200 space-y-2">
+                            {req.fundingMethod === 'site_wallet' ? (
+                              <div className="p-3 rounded-xl bg-[#040a18] border border-blue-900/60 space-y-1 font-mono">
+                                <div>
+                                  Wallet: <strong className="text-white">{req.walletName || req.walletSymbol}</strong> ({req.walletNetwork})
+                                </div>
+                                <div className="break-all text-blue-200">Address: {req.walletAddress}</div>
+                                <div className="text-amber-300">TXID / Ref: {req.walletTxReference}</div>
+                              </div>
+                            ) : (
+                              <div className="p-3 rounded-xl bg-[#040a18] border border-amber-500/40 space-y-2">
+                                <div className="font-mono text-amber-200">
+                                  Gift Card: <strong className="text-white">{req.giftCardType}</strong>
+                                  {req.giftCardFormat ? ` (${req.giftCardFormat === 'ecode' ? 'e-Code' : 'Physical'})` : ''}
+                                  {req.giftCardFaceValue ? ` · $${req.giftCardFaceValue} Face Value` : ''}
+                                  {req.giftCardFullCode ? ` · Code: ${req.giftCardFullCode}` : req.giftCardCodeLast4 ? ` · Ends in ${req.giftCardCodeLast4}` : ''}
+                                </div>
+                                {req.giftCardPhotos && req.giftCardPhotos.length > 0 && (
+                                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                    {req.giftCardPhotos.map((p) => (
+                                      <div key={p.id} className="rounded-lg overflow-hidden border border-blue-800/70 bg-[#08142b] p-1">
+                                        <img src={p.dataUrl} alt={p.label} className="w-full h-24 object-cover rounded" />
+                                        <div className="text-[10px] font-mono text-slate-300 mt-1 truncate">{p.label}</div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          {isPending ? (
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-2">
+                              <input
+                                type="text"
+                                value={spinCoinNotes[req.requestId] || ''}
+                                onChange={(e) =>
+                                  setSpinCoinNotes((prev) => ({
+                                    ...prev,
+                                    [req.requestId]: e.target.value,
+                                  }))
+                                }
+                                placeholder="Optional management verification note..."
+                                className="flex-1 px-3 py-2 rounded-xl bg-[#040a18] border border-blue-900/70 text-xs text-white placeholder:text-slate-500"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onRejectSpinCoinRecharge?.(req.requestId, spinCoinNotes[req.requestId])
+                                }
+                                className="px-3.5 py-2 rounded-xl bg-[#040a18] border border-red-500/60 hover:bg-red-950/60 text-red-200 text-xs font-semibold cursor-pointer"
+                              >
+                                Reject
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onApproveSpinCoinRecharge?.(req.requestId, spinCoinNotes[req.requestId])
+                                }
+                                className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 hover:brightness-110 text-slate-950 font-bold text-xs cursor-pointer flex items-center justify-center gap-1.5"
+                              >
+                                <Check className="w-4 h-4" />
+                                <span>Approve &amp; Credit +{req.totalCoins} Coins</span>
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="pt-1 text-[11px] font-mono text-slate-400">
+                              {req.approvalNotes || 'Reviewed by Elon Musk Official Management Table'}
                             </div>
                           )}
                         </div>

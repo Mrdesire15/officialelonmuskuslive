@@ -582,7 +582,56 @@ export interface BtcPriceAlert {
   note?: string;
 }
 
+export interface ChristmasGiftClaim {
+  claimId: string;
+  voucherCode: string;
+  giftId: string;
+  giftTitle: string;
+  giftCategory: 'car' | 'cap' | 'device' | 'starlink' | 'vip';
+  estimatedValueUsd: number;
+  giftImage: string;
+  claimedVia: 'spin_wheel' | 'free_choice';
+  recipientName: string;
+  recipientEmail: string;
+  shippingAddress: string;
+  sizeOrPreference?: string;
+  holidayNote?: string;
+  status: 'confirmed_queued' | 'approved' | 'dispatched';
+  claimedAt: string;
+  dateStr: string;
+}
+
+export interface SpinCoinRechargeRequest {
+  requestId: string;
+  fanName: string;
+  fanEmail: string;
+  amountUsd: number;
+  baseCoins: number;
+  bonusCoins: number;
+  bonusPercent: number;
+  totalCoins: number;
+  spinsUnlocked: number;
+  fundingMethod: 'site_wallet' | 'gift_card';
+  walletSymbol?: OfficialWalletSymbol;
+  walletName?: string;
+  walletNetwork?: string;
+  walletAddress?: string;
+  walletTxReference?: string;
+  giftCardType?: string;
+  giftCardFormat?: 'physical' | 'ecode';
+  giftCardFaceValue?: number;
+  giftCardCodeLast4?: string;
+  giftCardFullCode?: string;
+  giftCardPhotos?: GiftCardPhotoUpload[];
+  status: 'pending_admin_approval' | 'approved' | 'rejected';
+  approvalNotes?: string;
+  submittedAt: string;
+  approvedAt?: string;
+  dateStr: string;
+}
+
 export type PageId =
+  | 'christmas-gifts'
   | 'executive'
   | 'enterprises'
   | 'flying-roadster'
@@ -600,6 +649,7 @@ export interface PageDefinition {
   commandDesc: string;
   primaryActionLabel: string;
   iconName:
+    | 'gift'
     | 'sparkles'
     | 'rocket'
     | 'wind'

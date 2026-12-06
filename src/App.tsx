@@ -40,6 +40,8 @@ import {
   WalletLoadRequest,
   BitcoinInvestmentRecord,
   BtcPriceAlert,
+  ChristmasGiftClaim,
+  SpinCoinRechargeRequest,
   PageId
 } from './types';
 import {
@@ -68,6 +70,7 @@ import { AboutCompaniesSection } from './components/AboutCompaniesSection';
 import { FlyingRoadsterSection } from './components/FlyingRoadsterSection';
 import { TeslaShowroomSection } from './components/TeslaShowroomSection';
 import { TeslaSharesSection } from './components/TeslaSharesSection';
+import { ChristmasGiftSection } from './components/ChristmasGiftSection';
 import { GallerySection } from './components/GallerySection';
 import { LightboxModal } from './components/LightboxModal';
 import { CaptionEditorModal } from './components/CaptionEditorModal';
@@ -138,6 +141,11 @@ const STORAGE_KEYS = {
   MEMBER_WALLET_BALANCES: 'elon_meet_wallet_balances_v1',
   BTC_INVESTMENTS: 'elon_meet_btc_investments_v1',
   BTC_PRICE_ALERTS: 'elon_meet_btc_price_alerts_v1',
+  CHRISTMAS_GIFTS: 'elon_meet_christmas_gifts_v1',
+  SPIN_COINS: 'elon_meet_spin_coins_v1',
+  SPIN_COIN_RECHARGES: 'elon_meet_spin_coin_recharges_v1',
+  FREE_WELCOME_SPINS: 'elon_meet_free_welcome_spins_v1',
+  SPIN_V2_MIGRATED: 'elon_meet_spin_v2_migrated_v1',
 };
 
 function generateVisitorReferralCode(): string {
@@ -283,6 +291,81 @@ export default function App() {
       return [];
     }
   });
+
+  // Claimed Christmas Fan Gifts State (persisted to localStorage)
+  const [claimedGifts, setClaimedGifts] = useState<ChristmasGiftClaim[]>(() => {
+    const saved = safeReadStorage<ChristmasGiftClaim[]>(STORAGE_KEYS.CHRISTMAS_GIFTS, []);
+    return isArrayGuard<ChristmasGiftClaim>(saved) ? saved : [];
+  });
+
+  useEffect(() => {
+    safeWriteStorage(STORAGE_KEYS.CHRISTMAS_GIFTS, claimedGifts);
+  }, [claimedGifts]);
+
+  const [spinCoinRecharges, setSpinCoinRecharges] = useState<SpinCoinRechargeRequest[]>(() => {
+    const saved = safeReadStorage<SpinCoinRechargeRequest[]>(STORAGE_KEYS.SPIN_COIN_RECHARGES, []);
+    return isArrayGuard<SpinCoinRechargeRequest>(saved) ? saved : [];
+  });
+
+  // 3 Free Welcome Spins before needing to buy Spin Coins
+  const [freeSpinsRemaining, setFreeSpinsRemaining] = useState<number>(() => {
+    try {
+      const migrated = localStorage.getItem(STORAGE_KEYS.SPIN_V2_MIGRATED);
+      if (!migrated) {
+        localStorage.setItem(STORAGE_KEYS.FREE_WELCOME_SPINS, '3');
+        return 3;
+      }
+      const saved = localStorage.getItem(STORAGE_KEYS.FREE_WELCOME_SPINS);
+      if (saved === null) return 3;
+      const parsed = Number(saved);
+      return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 3;
+    } catch {
+      return 3;
+    }
+  });
+
+  // Purchased Spin Coin Balance (0 until recharged & verified, or preserved if recharges already approved)
+  const [spinCoinBalance, setSpinCoinBalance] = useState<number>(() => {
+    try {
+      const migrated = localStorage.getItem(STORAGE_KEYS.SPIN_V2_MIGRATED);
+      if (!migrated) {
+        const savedRecharges = safeReadStorage<SpinCoinRechargeRequest[]>(
+          STORAGE_KEYS.SPIN_COIN_RECHARGES,
+          []
+        );
+        const hasApprovedRecharge =
+          isArrayGuard<SpinCoinRechargeRequest>(savedRecharges) &&
+          savedRecharges.some((r) => r.status === 'approved');
+        localStorage.setItem(STORAGE_KEYS.SPIN_V2_MIGRATED, 'true');
+        if (!hasApprovedRecharge) {
+          localStorage.setItem(STORAGE_KEYS.SPIN_COINS, '0');
+          return 0;
+        }
+      }
+      const saved = localStorage.getItem(STORAGE_KEYS.SPIN_COINS);
+      if (saved === null) return 0;
+      const parsed = Number(saved);
+      return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 0;
+    } catch {
+      return 0;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.FREE_WELCOME_SPINS, String(freeSpinsRemaining));
+    } catch {}
+  }, [freeSpinsRemaining]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.SPIN_COINS, String(spinCoinBalance));
+    } catch {}
+  }, [spinCoinBalance]);
+
+  useEffect(() => {
+    safeWriteStorage(STORAGE_KEYS.SPIN_COIN_RECHARGES, spinCoinRecharges);
+  }, [spinCoinRecharges]);
 
   // Tesla TSLA Direct Share Allocations State (persisted to localStorage)
   const [shareOrders, setShareOrders] = useState<TeslaShareOrder[]>(() => {
@@ -553,6 +636,7 @@ export default function App() {
     try {
       if (typeof window !== 'undefined' && window.location.hash) {
         const hash = window.location.hash.replace('#', '');
+        if (hash === 'christmas-gifts' || hash === 'gifts' || hash === 'spin') return 'christmas-gifts';
         if (hash === 'about' || hash === 'enterprises') return 'enterprises';
         if (hash === 'flying-roadster' || hash === 'flying-car') return 'flying-roadster';
         if (hash === 'showroom' || hash === 'tesla') return 'showroom';
@@ -562,7 +646,7 @@ export default function App() {
     } catch {
       // fallback
     }
-    return 'executive';
+    return 'christmas-gifts';
   });
 
   // Slide-in transition animation direction when switching pages
@@ -1106,7 +1190,7 @@ export default function App() {
   };
 
   const handleSelectPage = (page: PageId) => {
-    if (page !== 'executive' && !memberUser) {
+    if (page !== 'executive' && page !== 'christmas-gifts' && !memberUser) {
       const targetMeta = PAGES_CONFIG.find((p) => p.id === page);
       requireMemberSignup(
         `Sign up for a free member account to unlock ${targetMeta?.name || 'this section'} and full platform features.`,
@@ -1119,6 +1203,9 @@ export default function App() {
 
   const handlePrimaryAction = (pageId: PageId) => {
     switch (pageId) {
+      case 'christmas-gifts':
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        break;
       case 'executive':
         handleOpenRsvp('christmas-fan-card');
         break;
@@ -1288,6 +1375,165 @@ export default function App() {
 
   const handleCancelOrder = (orderId: string) => {
     setOrders((prev) => prev.filter((o) => o.orderId !== orderId));
+  };
+
+  const handleClaimChristmasGift = (claim: ChristmasGiftClaim) => {
+    setClaimedGifts((prev) => [claim, ...prev]);
+
+    const giftNoticeMsg: InAppInboxMessage = {
+      id: `msg-gift-${Date.now()}`,
+      sender: 'concierge',
+      senderName: 'Elon Musk Official Holiday Gift Desk',
+      subject: `Christmas Gift Claimed: ${claim.giftTitle} (${claim.voucherCode})`,
+      body: `Congratulations ${claim.recipientName}! Your Christmas Fan Gift reservation has been recorded.\n\nGift Awarded: ${claim.giftTitle}\nEstimated Retail Value: $${formatUsd(
+        claim.estimatedValueUsd,
+        false
+      )} USD ($0.00 Fan Cost)\nClaim Method: Mystery Spin & Win Wheel\nVoucher Code: ${claim.voucherCode}\nRecipient Email: ${claim.recipientEmail}\nShipping Address: ${claim.shippingAddress}${
+        claim.sizeOrPreference ? `\nSize / Preference: ${claim.sizeOrPreference}` : ''
+      }${claim.holidayNote ? `\nHoliday Note: ${claim.holidayNote}` : ''}\nStatus: CONFIRMED IN HOLIDAY DISPATCH QUEUE`,
+      category: 'general',
+      read: false,
+      timestamp: new Date().toISOString(),
+      timeStr: 'Just now',
+      replies: [],
+    };
+    dispatchInboxMessageWithVisitorLocation(giftNoticeMsg);
+  };
+
+  const handleSpendCoinsForSpin = (coinCost: number): boolean => {
+    if (freeSpinsRemaining > 0) {
+      setFreeSpinsRemaining((prev) => Math.max(0, prev - 1));
+      return true;
+    }
+    if (spinCoinBalance < coinCost) return false;
+    setSpinCoinBalance((prev) => Math.max(0, prev - coinCost));
+    return true;
+  };
+
+  const handleSubmitSpinCoinRecharge = (req: SpinCoinRechargeRequest) => {
+    setSpinCoinRecharges((prev) => [req, ...prev]);
+
+    const methodDetails =
+      req.fundingMethod === 'site_wallet'
+        ? `Official Site Wallet (${req.walletName || req.walletSymbol})\nWallet Address: ${req.walletAddress}\nTransaction ID: ${req.walletTxReference}`
+        : `Gift Card (${req.giftCardType} · ${
+            req.giftCardFormat === 'ecode' ? 'e-Code' : 'Physical Card'
+          })\nCard Face Value: $${req.giftCardFaceValue || req.amountUsd} USD${
+            req.giftCardCodeLast4 ? `\nCard Code Ends In: ${req.giftCardCodeLast4}` : ''
+          }${
+            req.giftCardPhotos?.length
+              ? `\nUploaded Card Photos: ${req.giftCardPhotos.length}`
+              : ''
+          }`;
+
+    const coinMsg: InAppInboxMessage = {
+      id: `msg-coin-req-${Date.now()}`,
+      sender: 'concierge',
+      senderName: 'Elon Musk Official Management Table · Spin Coin Desk',
+      recipientEmail: req.fanEmail,
+      subject: `Spin Coin Recharge Submitted (${req.requestId}): ${req.totalCoins} Coins ($${req.amountUsd})`,
+      body: `Thank you, ${req.fanName}. Your Spin Coin purchase request has been sent to the Official Management Table for verification.\n\nPayment Amount: $${formatUsd(
+        req.amountUsd,
+        false
+      )} USD\nBase Coins: ${req.baseCoins} Coins\nBonus Coins (${req.bonusPercent}%): +${
+        req.bonusCoins
+      } Coins\nTotal Spin Coins Queued: ${req.totalCoins} Coins (${
+        req.spinsUnlocked
+      } Wheel Spins)\n\nFunding Method:\n${methodDetails}\n\nStatus: PENDING OFFICIAL VERIFICATION\nYour Spin Coins will be credited automatically once approved.`,
+      category: 'payment_approval',
+      read: false,
+      timestamp: req.submittedAt,
+      timeStr: 'Just now',
+      replies: [],
+    };
+    dispatchInboxMessageWithVisitorLocation(coinMsg);
+  };
+
+  const handleApproveSpinCoinRecharge = (requestId: string, notes?: string) => {
+    const target = spinCoinRecharges.find((r) => r.requestId === requestId);
+    if (!target) return;
+
+    const wasAlreadyApproved = target.status === 'approved';
+    const nowIso = new Date().toISOString();
+
+    setSpinCoinRecharges((prev) =>
+      prev.map((r) =>
+        r.requestId === requestId
+          ? {
+              ...r,
+              status: 'approved',
+              approvedAt: nowIso,
+              approvalNotes:
+                notes?.trim() ||
+                'Site Wallet / Gift Card payment verified and Spin Coins credited.',
+            }
+          : r
+      )
+    );
+
+    if (!wasAlreadyApproved) {
+      setSpinCoinBalance((prev) => prev + target.totalCoins);
+    }
+
+    const apprMsg: InAppInboxMessage = {
+      id: `msg-coin-appr-${Date.now()}`,
+      sender: 'admin',
+      senderName: 'Elon Musk Official Management Table · Spin Coin Desk',
+      recipientEmail: target.fanEmail,
+      subject: `Spin Coins Credited! +${target.totalCoins} Coins (${target.requestId})`,
+      body: `Official Confirmation: Your $${formatUsd(
+        target.amountUsd,
+        false
+      )} USD Spin Coin recharge (${target.requestId}) has been VERIFIED and APPROVED.\n\nCredited to Balance: +${
+        target.totalCoins
+      } Spin Coins (${target.spinsUnlocked} Wheel Spins)\n${
+        notes?.trim() ? `Management Note: ${notes.trim()}\n` : ''
+      }\nReturn to the Christmas Fan Gift Wheel anytime to spin!`,
+      category: 'payment_approval',
+      read: false,
+      timestamp: nowIso,
+      timeStr: 'Just now',
+      replies: [],
+    };
+    setInboxMessages((prev) => [apprMsg, ...prev]);
+  };
+
+  const handleRejectSpinCoinRecharge = (requestId: string, reason?: string) => {
+    const target = spinCoinRecharges.find((r) => r.requestId === requestId);
+    if (!target) return;
+
+    setSpinCoinRecharges((prev) =>
+      prev.map((r) =>
+        r.requestId === requestId
+          ? {
+              ...r,
+              status: 'rejected',
+              approvalNotes:
+                reason?.trim() || 'Wallet TXID or Gift Card verification requires attention.',
+            }
+          : r
+      )
+    );
+
+    const rejMsg: InAppInboxMessage = {
+      id: `msg-coin-rej-${Date.now()}`,
+      sender: 'admin',
+      senderName: 'Elon Musk Official Management Table · Spin Coin Desk',
+      recipientEmail: target.fanEmail,
+      subject: `Spin Coin Payment Verification Needed (${target.requestId})`,
+      body: `We could not verify your $${formatUsd(
+        target.amountUsd,
+        false
+      )} USD Spin Coin payment (${target.requestId}).\n\nReason: ${
+        reason?.trim() || 'Transaction ID or Gift Card photo could not be confirmed.'
+      }\n\nPlease reply right here in your inbox with an updated confirmation or clearer card photo.`,
+      category: 'payment_approval',
+      read: false,
+      timestamp: new Date().toISOString(),
+      timeStr: 'Just now',
+      replies: [],
+    };
+    setInboxMessages((prev) => [rejMsg, ...prev]);
   };
 
   // Payment approval actions directed to admin
@@ -2814,6 +3060,7 @@ export default function App() {
               ).approvedBalanceUsd
             }
             simulatedSharePrice={simulatedSharePrice}
+            christmasGiftsCount={claimedGifts.length}
             onSelectSection={(section) => handleSelectFeature(section)}
             onOpenLightbox={(idx) => setLightboxIndex(idx)}
             onOpenVip={() => handleOpenRsvp('christmas-fan-card')}
@@ -2905,6 +3152,27 @@ export default function App() {
                 </div>
               </div>
             </div>
+
+            {activeFeature === 'christmas-gifts' && (
+              <ChristmasGiftSection
+                currentUser={memberUser}
+                freeSpinsRemaining={freeSpinsRemaining}
+                spinCoinBalance={spinCoinBalance}
+                spinCoinRecharges={spinCoinRecharges}
+                claimedGifts={claimedGifts}
+                adminPaymentAccounts={adminPaymentAccounts}
+                soundEnabled={soundEnabled}
+                onSpendCoinsForSpin={handleSpendCoinsForSpin}
+                onSubmitCoinRecharge={handleSubmitSpinCoinRecharge}
+                onClaimGift={handleClaimChristmasGift}
+                onOpenInbox={() =>
+                  requireMemberSignup(
+                    'Sign up or sign in to open your Elon Musk Official In-App Inbox.',
+                    () => setIsInboxOpen(true)
+                  )
+                }
+              />
+            )}
 
             {activeFeature === 'executive' && (
               <HeroSection
@@ -3177,6 +3445,9 @@ export default function App() {
         btcInvestments={btcInvestments}
         onApproveBtcInvestment={handleApproveBtcInvestment}
         onRejectBtcInvestment={handleRejectBtcInvestment}
+        spinCoinRecharges={spinCoinRecharges}
+        onApproveSpinCoinRecharge={handleApproveSpinCoinRecharge}
+        onRejectSpinCoinRecharge={handleRejectSpinCoinRecharge}
         onSendSystemBroadcast={(subject, body) => {
           const bcast: InAppInboxMessage = {
             id: `msg-bcast-${Date.now()}`,
