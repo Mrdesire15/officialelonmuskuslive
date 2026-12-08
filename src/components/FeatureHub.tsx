@@ -111,7 +111,7 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
       group: 'portals',
       category: 'Holiday Spin & Win',
       description:
-        'Sealed holiday mystery prizes revealed only when you win on the wheel. Top up Spin Coins via Site Wallet or Gift Card.',
+        'Sealed holiday mystery prizes revealed only when you win on the wheel. Top up Spin Coins via Site Management Wallet Request or Gift Card.',
       icon: Gift,
       metaText: christmasGiftsCount > 0 ? `${christmasGiftsCount} Won` : 'Mystery Wheel',
       onTap: () => onSelectSection('christmas-gifts'),
@@ -242,7 +242,7 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
       group: 'portals',
       category: '𝕏 & Telegram',
       description:
-        'Official Elon Musk X (@elonmusk), Telegram (@officialelonmusknow), and venture broadcast channels.',
+        'Official Elon Musk X (@elonmusk) and Telegram (@officialelonmusknow) for Greet & Meet coordination.',
       icon: Share2,
       metaText: '@elonmusk · @officialelonmusknow',
       onTap: () => onSelectSection('socials'),
@@ -336,7 +336,7 @@ export const FeatureHub: React.FC<FeatureHubProps> = ({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#040a18]/90 hover:bg-blue-950 border border-sky-500/60 text-sky-200 hover:text-white font-semibold transition-colors"
                 >
                   <Send className="w-3.5 h-3.5 text-sky-300" />
-                  <span>Telegram @officialelonmusknow</span>
+                  <span>Telegram · Greet &amp; Meet (@officialelonmusknow)</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>

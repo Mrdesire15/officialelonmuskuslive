@@ -371,7 +371,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-sky-200 hover:text-white font-semibold transition-colors whitespace-nowrap shrink-0"
                       >
-                        <span>Telegram</span>
+                        <span>Telegram · Greet &amp; Meet</span>
                         <span>@officialelonmusknow</span>
                         <ExternalLink className="w-3 h-3 text-sky-300" />
                       </a>
@@ -414,7 +414,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       rel="noopener noreferrer"
                       className="font-semibold text-sky-200 hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
                     >
-                      <span>Telegram (@officialelonmusknow)</span>
+                      <span>Telegram · Greet &amp; Meet (@officialelonmusknow)</span>
                       <ExternalLink className="w-3 h-3 text-sky-300" />
                     </a>
                   </div>

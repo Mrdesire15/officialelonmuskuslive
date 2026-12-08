@@ -1451,7 +1451,7 @@ export const CharityDonationModal: React.FC<CharityDonationModalProps> = ({
                       )}
 
                       {/* Admin-provisioned Account Gate */}
-                      {paymentMethod === 'crypto' && !issuedRequest?.issuedAccountDetails?.trim() ? null : activeAdminAccount ? (
+                      {activeAdminAccount ? (
                         <div className="p-3.5 rounded-xl bg-[#08142b] border border-emerald-500/45 text-xs space-y-2">
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-semibold text-white flex items-center gap-1.5">

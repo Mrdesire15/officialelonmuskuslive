@@ -3,14 +3,11 @@ import {
   AlertTriangle,
   ArrowUpRight,
   CalendarClock,
-  Check,
   CheckCircle2,
   Coins,
-  Copy,
   Cpu,
   Flame,
   Layers,
-  QrCode,
   Rocket,
   ShieldCheck,
   Sparkles,
@@ -33,7 +30,6 @@ import {
   safeFiniteNumber,
 } from '../utils/safeStorage';
 import { MemberAccountSnapshot } from '../utils/memberAuth';
-import { WalletQRCode, WalletScanModal } from './WalletQRCode';
 
 export interface ElonEcosystemCoin {
   symbol: string;
@@ -197,8 +193,6 @@ export const ElonCryptoCoinsDesk: React.FC<ElonCryptoCoinsDeskProps> = ({
   const [confirmKeyword, setConfirmKeyword] = useState<string>('');
   const [formError, setFormError] = useState<string | null>(null);
   const [submittedRecord, setSubmittedRecord] = useState<BitcoinInvestmentRecord | null>(null);
-  const [copiedAddr, setCopiedAddr] = useState<boolean>(false);
-  const [qrModalWallet, setQrModalWallet] = useState<CompanyWalletRecord | null>(null);
 
   const selectedCoin = useMemo(
     () =>
@@ -273,13 +267,6 @@ export const ElonCryptoCoinsDesk: React.FC<ElonCryptoCoinsDeskProps> = ({
     };
   }, [investments, btcBetaRatio]);
 
-  const handleCopyAddress = () => {
-    if (!depositWallet.address) return;
-    navigator.clipboard.writeText(depositWallet.address);
-    setCopiedAddr(true);
-    window.setTimeout(() => setCopiedAddr(false), 2000);
-  };
-
   const handleSubmitElonCoin = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -350,7 +337,7 @@ export const ElonCryptoCoinsDesk: React.FC<ElonCryptoCoinsDeskProps> = ({
       paymentMethod,
       transactionId: trimmedTxId,
       paymentReference: trimmedTxId,
-      btcDestinationAddress: depositWallet.address,
+      btcDestinationAddress: 'Provisioned via Site Management Table',
       investorName: effName,
       investorEmail: effEmail,
       coinInterestRatePercent: 25,
@@ -745,37 +732,15 @@ export const ElonCryptoCoinsDesk: React.FC<ElonCryptoCoinsDeskProps> = ({
             </div>
 
             {paymentMethod === 'btc_wallet' && (
-              <div className="p-2.5 rounded-xl bg-[#08142b] border border-blue-900/60 flex items-start gap-2.5">
-                <WalletQRCode
-                  address={depositWallet.address}
-                  label={depositWallet.name}
-                  size={56}
-                  onExpand={() => setQrModalWallet(depositWallet)}
-                />
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="text-[11px] font-bold text-blue-300">{depositWallet.name}</div>
-                  <div className="text-[10px] font-mono text-white break-all select-all">
-                    {depositWallet.address}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleCopyAddress}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0b1b3a] text-[10px] font-mono text-slate-200 cursor-pointer"
-                    >
-                      {copiedAddr ? <Check className="w-3 h-3 text-[#0ecb81]" /> : <Copy className="w-3 h-3" />}
-                      <span>{copiedAddr ? 'Copied' : 'Copy'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setQrModalWallet(depositWallet)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0b1b3a] text-[10px] font-mono text-blue-300 cursor-pointer"
-                    >
-                      <QrCode className="w-3 h-3" />
-                      <span>QR</span>
-                    </button>
-                  </div>
+              <div className="p-3 rounded-xl bg-[#08142b] border border-blue-500/45 space-y-1.5">
+                <div className="text-[11px] font-bold text-blue-300">
+                  {depositWallet.name} · {depositWallet.network}
                 </div>
+                <p className="text-[11px] text-slate-300 leading-relaxed">
+                  Wallet addresses are provisioned privately inside the site by the{' '}
+                  <strong className="text-white">Elon Musk Official Management Table</strong> and
+                  delivered to your In-App Inbox.
+                </p>
               </div>
             )}
 
@@ -938,12 +903,6 @@ export const ElonCryptoCoinsDesk: React.FC<ElonCryptoCoinsDeskProps> = ({
           </form>
         </div>
       </div>
-
-      <WalletScanModal
-        wallet={qrModalWallet}
-        onClose={() => setQrModalWallet(null)}
-        titlePrefix={`${selectedCoin.name} Official Deposit Address`}
-      />
     </div>
   );
 };

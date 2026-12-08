@@ -1,8 +1,19 @@
 import React, { useState } from 'react';
-import { Check, Copy, QrCode, ShieldCheck, Wallet } from 'lucide-react';
-import { CompanyWalletRecord, OfficialWalletSymbol } from '../types';
-import { formatCompanyWalletsSummary } from '../data/officialWallets';
-import { WalletQRCode, WalletScanModal } from './WalletQRCode';
+import {
+  Check,
+  Clock,
+  Copy,
+  Lock,
+  Mail,
+  Send,
+  ShieldCheck,
+  Wallet,
+} from 'lucide-react';
+import {
+  CompanyWalletRecord,
+  OfficialWalletSymbol,
+  PaymentAccountRequest,
+} from '../types';
 
 interface OfficialWalletsSelectorProps {
   wallets: CompanyWalletRecord[];
@@ -10,6 +21,10 @@ interface OfficialWalletsSelectorProps {
   onSelectSymbol?: (symbol: OfficialWalletSymbol) => void;
   mode?: 'company' | 'personal';
   compact?: boolean;
+  onRequestWallet?: (symbol: OfficialWalletSymbol) => void;
+  pendingWalletRequest?: PaymentAccountRequest | null;
+  issuedWalletDetails?: string | null;
+  onOpenInbox?: () => void;
 }
 
 export const OfficialWalletsSelector: React.FC<OfficialWalletsSelectorProps> = ({
@@ -17,15 +32,16 @@ export const OfficialWalletsSelector: React.FC<OfficialWalletsSelectorProps> = (
   selectedSymbol,
   onSelectSymbol,
   mode = 'company',
-  compact = false,
+  onRequestWallet,
+  pendingWalletRequest,
+  issuedWalletDetails,
+  onOpenInbox,
 }) => {
-  const enabledWallets = wallets.filter((w) => w.enabled && w.address.trim().length > 0);
+  const enabledWallets = wallets.filter((w) => w.enabled);
   const [internalSymbol, setInternalSymbol] = useState<OfficialWalletSymbol>(
     selectedSymbol || enabledWallets[0]?.symbol || 'BTC'
   );
-  const [copiedSymbol, setCopiedSymbol] = useState<string | null>(null);
-  const [copiedAll, setCopiedAll] = useState(false);
-  const [scanModalWallet, setScanModalWallet] = useState<CompanyWalletRecord | null>(null);
+  const [copiedIssued, setCopiedIssued] = useState(false);
 
   const activeSymbol = selectedSymbol || internalSymbol;
   const activeWallet =
@@ -36,177 +52,150 @@ export const OfficialWalletsSelector: React.FC<OfficialWalletsSelectorProps> = (
     onSelectSymbol?.(symbol);
   };
 
-  const copyAddress = (address: string, key: string) => {
-    navigator.clipboard.writeText(address);
-    setCopiedSymbol(key);
-    setTimeout(() => setCopiedSymbol((curr) => (curr === key ? null : curr)), 2000);
-  };
-
-  const copyAll = () => {
-    navigator.clipboard.writeText(formatCompanyWalletsSummary(enabledWallets));
-    setCopiedAll(true);
-    setTimeout(() => setCopiedAll(false), 2000);
-  };
-
   if (enabledWallets.length === 0) {
     return null;
   }
 
   return (
-    <div className="p-4 rounded-xl bg-[#08142b] border border-emerald-500/45 text-xs text-slate-200 space-y-3">
+    <div className="p-4 sm:p-5 rounded-xl bg-[#08142b] border border-blue-500/45 text-xs sm:text-sm text-slate-200 space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="font-semibold text-white flex items-center gap-1.5">
+        <div className="font-bold text-white flex items-center gap-2">
           {mode === 'personal' ? (
-            <Wallet className="w-4 h-4 text-emerald-400 shrink-0" />
+            <Wallet className="w-4 h-4 text-blue-400 shrink-0" />
           ) : (
-            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0" />
           )}
           <span>
             {mode === 'personal'
-              ? 'Your Personal Wallet Addresses (Official Multi-Asset)'
-              : 'Official Company Settlement Wallets'}
+              ? 'Personal Wallet Asset Selection (Site Management Issued)'
+              : 'Select Crypto / PayPal USD Asset (Site Management Issued)'}
           </span>
         </div>
-
-        <button
-          type="button"
-          onClick={copyAll}
-          className="px-2.5 py-1 rounded-md bg-[#040a18] border border-blue-800/70 text-[11px] font-mono text-blue-200 hover:text-white flex items-center gap-1 cursor-pointer"
-        >
-          {copiedAll ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-          <span>{copiedAll ? 'All Copied' : 'Copy All 9'}</span>
-        </button>
+        <span className="text-[11px] font-mono text-blue-300">
+          In-Site Management Table
+        </span>
       </div>
 
       {/* Coin Selection Tabs */}
-      <div className="flex flex-wrap gap-1.5">
-        {enabledWallets.map((wallet) => {
-          const isSelected = activeWallet?.symbol === wallet.symbol;
-          return (
-            <button
-              key={wallet.symbol}
-              type="button"
-              onClick={() => handleSelect(wallet.symbol)}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-bold border transition-all cursor-pointer ${
-                isSelected
-                  ? 'bg-gradient-to-r from-blue-600 to-red-600 text-white border-blue-400 shadow-sm'
-                  : 'bg-[#040a18] border-blue-900/70 text-slate-300 hover:text-white hover:border-blue-500/60'
-              }`}
-            >
-              {wallet.symbol}
-            </button>
-          );
-        })}
+      <div className="space-y-1.5">
+        <div className="text-[11px] font-semibold text-slate-300">
+          Select Your Preferred Asset:
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {enabledWallets.map((wallet) => {
+            const isSelected = activeWallet?.symbol === wallet.symbol;
+            return (
+              <button
+                key={wallet.symbol}
+                type="button"
+                onClick={() => handleSelect(wallet.symbol)}
+                className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition-all cursor-pointer ${
+                  isSelected
+                    ? 'bg-gradient-to-r from-blue-600 to-red-600 text-white border-blue-400 shadow-sm'
+                    : 'bg-[#040a18] border-blue-900/70 text-slate-300 hover:text-white hover:border-blue-500/60'
+                }`}
+              >
+                {wallet.symbol}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Highlighted Active Wallet Address + Scannable QR Code */}
+      {/* In-Site Site Management Table Wallet Request / Issued Box (No Public Addresses Displayed) */}
       {activeWallet && (
-        <div className="p-3 rounded-lg bg-[#040a18] border border-blue-900/70 flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="flex-1 min-w-0 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-[11px] font-bold text-white truncate">
-                  {activeWallet.name}{' '}
-                  <span className="text-[10px] font-mono text-emerald-300 font-normal">
-                    · {mode === 'personal' ? 'Personal Wallet Address' : 'Official Company Wallet'}
-                  </span>
-                </div>
-                <div className="text-[10px] font-mono text-blue-300">{activeWallet.network}</div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => copyAddress(activeWallet.address, activeWallet.symbol)}
-                className="px-2.5 py-1 rounded-md bg-[#08142b] border border-blue-700/70 text-[11px] font-mono text-blue-200 hover:text-white flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                {copiedSymbol === activeWallet.symbol ? (
-                  <Check className="w-3 h-3 text-emerald-400" />
-                ) : (
-                  <Copy className="w-3 h-3" />
-                )}
-                <span>{copiedSymbol === activeWallet.symbol ? 'Copied' : 'Copy'}</span>
-              </button>
-            </div>
-
-            <div className="p-2.5 rounded-md bg-[#061024] border border-blue-950 font-mono text-[11px] text-emerald-200 break-all select-all tabular-nums">
-              {activeWallet.address}
-            </div>
+        <div className="p-4 rounded-xl bg-[#040a18] border border-blue-900/70 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-bold text-white">{activeWallet.name}</div>
+            <div className="text-[11px] font-mono text-blue-300">{activeWallet.network}</div>
           </div>
 
-          <div className="flex sm:flex-col items-center gap-2 shrink-0 self-center sm:self-auto">
-            <WalletQRCode
-              address={activeWallet.address}
-              label={activeWallet.name}
-              size={84}
-              onExpand={() => setScanModalWallet(activeWallet)}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Compact Directory of All Personal / Official Wallets */}
-      {!compact && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-          {enabledWallets.map((w) => (
-            <div
-              key={w.symbol}
-              onClick={() => handleSelect(w.symbol)}
-              className={`p-2.5 rounded-lg border transition-colors cursor-pointer flex items-center justify-between gap-2 ${
-                activeWallet?.symbol === w.symbol
-                  ? 'bg-[#091836] border-blue-500/60'
-                  : 'bg-[#040a18]/85 border-blue-900/50 hover:border-blue-700/60'
-              }`}
-            >
-              <div className="min-w-0">
-                <div className="text-[11px] font-bold text-white flex items-center gap-1.5">
-                  <span className="font-mono text-blue-300">{w.symbol}</span>
-                  <span className="text-slate-400 font-normal truncate">{w.network}</span>
-                </div>
-                <div className="text-[10px] font-mono text-slate-300 truncate">{w.address}</div>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
+          {issuedWalletDetails && issuedWalletDetails.trim() ? (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-emerald-300 flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Provisioned by Elon Musk Official Management Table</span>
+                </span>
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setScanModalWallet(w);
+                  onClick={() => {
+                    navigator.clipboard.writeText(issuedWalletDetails.trim());
+                    setCopiedIssued(true);
+                    setTimeout(() => setCopiedIssued(false), 2000);
                   }}
-                  aria-label={`Show QR code for ${w.name}`}
-                  title={`Scan ${w.symbol} QR`}
-                  className="p-1.5 rounded-md bg-[#08142b] border border-emerald-500/45 text-emerald-300 hover:text-white cursor-pointer"
+                  className="px-2.5 py-1 rounded-md bg-[#08142b] border border-blue-700/70 text-[11px] font-mono text-blue-200 hover:text-white flex items-center gap-1 cursor-pointer"
                 >
-                  <QrCode className="w-3 h-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    copyAddress(w.address, `row-${w.symbol}`);
-                  }}
-                  aria-label={`Copy ${w.name} address`}
-                  className="p-1.5 rounded-md bg-[#08142b] border border-blue-900/70 text-blue-300 hover:text-white cursor-pointer"
-                >
-                  {copiedSymbol === `row-${w.symbol}` ? (
+                  {copiedIssued ? (
                     <Check className="w-3 h-3 text-emerald-400" />
                   ) : (
                     <Copy className="w-3 h-3" />
                   )}
+                  <span>{copiedIssued ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
+              <div className="p-2.5 rounded-lg bg-[#08142b] border border-emerald-500/45 font-mono text-xs text-emerald-200 break-all whitespace-pre-wrap select-all">
+                {issuedWalletDetails.trim()}
+              </div>
             </div>
-          ))}
+          ) : pendingWalletRequest ? (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-white flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Wallet Address Requested from Site Management Table</span>
+                </span>
+                <span className="text-[10px] font-mono text-blue-300">
+                  {pendingWalletRequest.id} · Pending Issuance
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-300 leading-relaxed">
+                Your request for a verified <strong className="text-white">{activeWallet.symbol}</strong>{' '}
+                wallet address has been sent to the Elon Musk Official Management Table. Once
+                provisioned inside the site, it will appear here and in your In-App Inbox.
+              </p>
+              {onOpenInbox && (
+                <button
+                  type="button"
+                  onClick={onOpenInbox}
+                  className="px-3.5 py-2 rounded-lg bg-[#08142b] border border-blue-500/50 hover:border-blue-400 text-blue-200 hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Mail className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Open In-App Inbox</span>
+                </button>
+              )}
+            </div>
+          ) : onRequestWallet ? (
+            <div className="space-y-2.5">
+              <p className="text-xs text-slate-300 leading-relaxed flex items-start gap-2">
+                <Lock className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
+                <span>
+                  For visitor protection, wallet addresses are not displayed publicly on the site.
+                  Request your <strong className="text-white">{activeWallet.symbol}</strong> wallet
+                  address directly from the <strong className="text-white">Elon Musk Official Management Table</strong> inside this site.
+                </span>
+              </p>
+              <button
+                type="button"
+                onClick={() => onRequestWallet(activeWallet.symbol)}
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-red-600 hover:brightness-110 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all"
+              >
+                <Send className="w-3.5 h-3.5 shrink-0" />
+                <span>Request {activeWallet.symbol} Wallet from Site Management Table</span>
+              </button>
+            </div>
+          ) : (
+            <p className="text-xs text-slate-300 leading-relaxed flex items-start gap-2">
+              <Lock className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
+              <span>
+                For visitor protection, wallet addresses are hidden publicly and issued privately inside
+                the site by the <strong className="text-white">Elon Musk Official Management Table</strong>.
+                Use the request button below to receive your <strong className="text-white">{activeWallet.symbol}</strong> wallet address in-site and in your In-App Inbox.
+              </span>
+            </p>
+          )}
         </div>
       )}
-
-      <WalletScanModal
-        wallet={scanModalWallet}
-        onClose={() => setScanModalWallet(null)}
-        titlePrefix={
-          mode === 'personal'
-            ? 'Personal Wallet · Scan & Pay QR'
-            : 'Official Company Wallet · Scan & Pay QR'
-        }
-      />
     </div>
   );
 };

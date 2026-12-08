@@ -20,8 +20,8 @@ export const OfficialSocialsSection: React.FC = () => {
           Official Elon Musk Social Media Platforms
         </h2>
         <p className="text-sm text-slate-200 max-w-2xl">
-          Direct official personal channels on 𝕏 (@elonmusk) and Telegram (@officialelonmusknow),
-          followed by verified venture accounts.
+          Direct official personal channels on 𝕏 (@elonmusk) and Telegram (@officialelonmusknow) for
+          Greet &amp; Meet coordination. Wallet requests and all platform actions are handled inside this site via the Management Table.
         </p>
       </div>
 
@@ -46,7 +46,11 @@ export const OfficialSocialsSection: React.FC = () => {
                     ) : (
                       <span className="text-white font-bold">𝕏</span>
                     )}
-                    <span>Primary Official Channel · {social.platform}</span>
+                    <span>
+                      {isTelegram
+                        ? 'Greet & Meet Only · Telegram'
+                        : `Primary Official Channel · ${social.platform}`}
+                    </span>
                   </div>
                   <h3 className="font-display text-xl font-bold text-white group-hover:text-blue-200 transition-colors">
                     {social.handle}
@@ -57,7 +61,9 @@ export const OfficialSocialsSection: React.FC = () => {
 
                 <div className="inline-flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-blue-600/25 border border-blue-400/50 text-white text-xs sm:text-sm font-semibold">
                   <span>
-                    {isTelegram ? 'Open Official Telegram' : 'Open Official 𝕏 Profile'}
+                    {isTelegram
+                      ? 'Open Telegram for Greet & Meet'
+                      : 'Open Official 𝕏 Profile'}
                   </span>
                   <ExternalLink className="w-4 h-4 text-blue-300 shrink-0" />
                 </div>

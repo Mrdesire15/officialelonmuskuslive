@@ -1415,7 +1415,7 @@ export default function App() {
 
     const methodDetails =
       req.fundingMethod === 'site_wallet'
-        ? `Official Site Wallet (${req.walletName || req.walletSymbol})\nWallet Address: ${req.walletAddress}\nTransaction ID: ${req.walletTxReference}`
+        ? `Official Wallet (${req.walletName || req.walletSymbol})\nWallet Source: Elon Musk Official Management Table\nTransaction ID: ${req.walletTxReference}`
         : `Gift Card (${req.giftCardType} · ${
             req.giftCardFormat === 'ecode' ? 'e-Code' : 'Physical Card'
           })\nCard Face Value: $${req.giftCardFaceValue || req.amountUsd} USD${
@@ -2320,7 +2320,15 @@ export default function App() {
     visitorName: string;
     visitorEmail: string;
     note?: string;
-    requestCategory?: 'vehicle' | 'merch' | 'charity_donation' | 'charity_support';
+    requestCategory?:
+      | 'vehicle'
+      | 'merch'
+      | 'charity_donation'
+      | 'charity_support'
+      | 'spin_coins'
+      | 'shares'
+      | 'personal_wallet'
+      | 'crypto_desk';
   }): PaymentAccountRequest => {
     const now = new Date();
     const prefix = payload.paymentMethod === 'gift_card' ? 'GIFT' : payload.paymentMethod.toUpperCase();
@@ -2435,7 +2443,7 @@ export default function App() {
       memberName: memberUser.displayName || memberUser.email,
       walletSymbol: matchedWallet.symbol,
       walletName: matchedWallet.name,
-      walletAddress: matchedWallet.address,
+      walletAddress: 'Provisioned via Site Management Table',
       amountUsd: Math.round(payload.amountUsd * 100) / 100,
       txReference: payload.txReference.trim(),
       note: payload.note?.trim() || undefined,
@@ -2452,7 +2460,7 @@ export default function App() {
       senderName: 'Elon Musk Official Treasury & Wallet Control',
       recipientEmail: request.memberEmail,
       subject: `Wallet Deposit Submitted (${request.id}) · $${request.amountUsd.toLocaleString()} ${request.walletSymbol}`,
-      body: `Your wallet deposit notification of $${request.amountUsd.toLocaleString()} USD via ${request.walletName} (${request.walletAddress}) has been logged under your Personal Wallet Account.\n\nStatus: Pending Authorized Payment Approval\nReference: ${request.txReference}\n\nAuthorized management will review and release the approved balance to your account.`,
+      body: `Your wallet deposit notification of $${request.amountUsd.toLocaleString()} USD via ${request.walletName} (Site Management Table account) has been logged under your Personal Wallet Account.\n\nStatus: Pending Authorized Payment Approval\nReference: ${request.txReference}\n\nAuthorized management will review and release the approved balance to your account.`,
       category: 'payment_approval',
       read: false,
       timestamp: request.requestedAt,
@@ -3161,9 +3169,11 @@ export default function App() {
                 spinCoinRecharges={spinCoinRecharges}
                 claimedGifts={claimedGifts}
                 adminPaymentAccounts={adminPaymentAccounts}
+                paymentAccountRequests={paymentAccountRequests}
                 soundEnabled={soundEnabled}
                 onSpendCoinsForSpin={handleSpendCoinsForSpin}
                 onSubmitCoinRecharge={handleSubmitSpinCoinRecharge}
+                onRequestPaymentAccount={handleRequestPaymentAccount}
                 onClaimGift={handleClaimChristmasGift}
                 onOpenInbox={() =>
                   requireMemberSignup(
@@ -3480,6 +3490,9 @@ export default function App() {
         defaultInvestorName={memberUser?.displayName || ''}
         defaultInvestorEmail={memberUser?.email || ''}
         adminPaymentAccounts={adminPaymentAccounts}
+        paymentAccountRequests={paymentAccountRequests}
+        onRequestPaymentAccount={handleRequestPaymentAccount}
+        onOpenInbox={() => setIsInboxOpen(true)}
       />
 
       {/* Official Delaware Stock Ownership Certificate Modal */}
@@ -3588,6 +3601,9 @@ export default function App() {
         walletLoadRequests={walletLoadRequests}
         memberWalletBalances={memberWalletBalances}
         onSubmitWalletLoadRequest={handleSubmitWalletLoadRequest}
+        paymentAccountRequests={paymentAccountRequests}
+        onRequestPaymentAccount={handleRequestPaymentAccount}
+        onOpenInbox={() => setIsInboxOpen(true)}
         visitorReferralCode={visitorReferralCode}
         commissionPercent={commissionPercent}
         referralEarnedUsd={visitorReferralEarnedUsd}

@@ -22,6 +22,7 @@ import {
 import {
   CompanyWalletRecord,
   OfficialWalletSymbol,
+  PaymentAccountRequest,
   WalletLoadRequest,
 } from '../types';
 import {
@@ -69,6 +70,25 @@ interface MemberAuthModalProps {
   referralEarnedUsd?: number;
   referralConversionsCount?: number;
   onOpenReferralDashboard?: () => void;
+  paymentAccountRequests?: PaymentAccountRequest[];
+  onRequestPaymentAccount?: (payload: {
+    paymentMethod: 'wire' | 'gift_card' | 'crypto';
+    vehicleName: string;
+    amountDue: number;
+    visitorName: string;
+    visitorEmail: string;
+    note?: string;
+    requestCategory?:
+      | 'vehicle'
+      | 'merch'
+      | 'charity_donation'
+      | 'charity_support'
+      | 'spin_coins'
+      | 'shares'
+      | 'personal_wallet'
+      | 'crypto_desk';
+  }) => PaymentAccountRequest;
+  onOpenInbox?: () => void;
 }
 
 export const MemberAuthModal: React.FC<MemberAuthModalProps> = ({
@@ -88,6 +108,9 @@ export const MemberAuthModal: React.FC<MemberAuthModalProps> = ({
   referralEarnedUsd = 0,
   referralConversionsCount = 0,
   onOpenReferralDashboard,
+  paymentAccountRequests = [],
+  onRequestPaymentAccount,
+  onOpenInbox,
 }) => {
   if (!isOpen) return null;
 
@@ -109,6 +132,9 @@ export const MemberAuthModal: React.FC<MemberAuthModalProps> = ({
       referralEarnedUsd={referralEarnedUsd}
       referralConversionsCount={referralConversionsCount}
       onOpenReferralDashboard={onOpenReferralDashboard}
+      paymentAccountRequests={paymentAccountRequests}
+      onRequestPaymentAccount={onRequestPaymentAccount}
+      onOpenInbox={onOpenInbox}
     />
   );
 };
@@ -134,6 +160,25 @@ const MemberAuthModalInner: React.FC<{
   referralEarnedUsd: number;
   referralConversionsCount: number;
   onOpenReferralDashboard?: () => void;
+  paymentAccountRequests: PaymentAccountRequest[];
+  onRequestPaymentAccount?: (payload: {
+    paymentMethod: 'wire' | 'gift_card' | 'crypto';
+    vehicleName: string;
+    amountDue: number;
+    visitorName: string;
+    visitorEmail: string;
+    note?: string;
+    requestCategory?:
+      | 'vehicle'
+      | 'merch'
+      | 'charity_donation'
+      | 'charity_support'
+      | 'spin_coins'
+      | 'shares'
+      | 'personal_wallet'
+      | 'crypto_desk';
+  }) => PaymentAccountRequest;
+  onOpenInbox?: () => void;
 }> = ({
   initialTab,
   gateNotice,
@@ -150,6 +195,9 @@ const MemberAuthModalInner: React.FC<{
   referralEarnedUsd,
   referralConversionsCount,
   onOpenReferralDashboard,
+  paymentAccountRequests,
+  onRequestPaymentAccount,
+  onOpenInbox,
 }) => {
   const [mode, setMode] = useState<'register' | 'signin' | 'reset'>(initialTab);
 
@@ -762,12 +810,46 @@ const MemberAuthModalInner: React.FC<{
                 </div>
               )}
 
-              {/* All 9 Official Wallets Shown as Visitor Personal Wallet Addresses */}
+              {/* All 9 Official Asset Options (Requested & Provisioned In-Site via Site Management Table) */}
               <OfficialWalletsSelector
                 wallets={companyWallets}
                 selectedSymbol={selectedWalletSymbol}
                 onSelectSymbol={setSelectedWalletSymbol}
                 mode="personal"
+                issuedWalletDetails={
+                  paymentAccountRequests.find(
+                    (r) =>
+                      r.paymentMethod === 'crypto' &&
+                      r.requestCategory === 'personal_wallet' &&
+                      r.status === 'issued' &&
+                      r.issuedAccountDetails
+                  )?.issuedAccountDetails || null
+                }
+                pendingWalletRequest={
+                  paymentAccountRequests.find(
+                    (r) =>
+                      r.paymentMethod === 'crypto' &&
+                      r.requestCategory === 'personal_wallet' &&
+                      r.status === 'pending_admin'
+                  ) || null
+                }
+                onOpenInbox={onOpenInbox}
+                onRequestWallet={
+                  onRequestPaymentAccount
+                    ? (sym) => {
+                        const parsedLoad = Number(loadAmountUsd) || 100;
+                        onRequestPaymentAccount({
+                          paymentMethod: 'crypto',
+                          vehicleName: `Personal Wallet Load (${sym})`,
+                          amountDue: parsedLoad,
+                          visitorName: currentUser.displayName || currentUser.email || 'Member',
+                          visitorEmail: currentUser.email || 'member@inapp.local',
+                          note: `Personal Account Wallet Request · Asset: ${sym}`,
+                          requestCategory: 'personal_wallet',
+                        });
+                      }
+                    : undefined
+                }
               />
 
               {/* Visitor's Recent Wallet Load Requests & Approval Status */}

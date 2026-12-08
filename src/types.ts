@@ -377,7 +377,15 @@ export interface PaymentAccountRequest {
   visitorName: string;
   visitorEmail: string;
   note?: string;
-  requestCategory?: 'vehicle' | 'merch' | 'charity_donation' | 'charity_support';
+  requestCategory?:
+    | 'vehicle'
+    | 'merch'
+    | 'charity_donation'
+    | 'charity_support'
+    | 'spin_coins'
+    | 'shares'
+    | 'personal_wallet'
+    | 'crypto_desk';
   status: 'pending_admin' | 'issued';
   issuedAccountDetails?: string;
   requestedAt: string;

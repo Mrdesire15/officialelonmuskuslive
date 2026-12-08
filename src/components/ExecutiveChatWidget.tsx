@@ -20,10 +20,12 @@ import {
   Clock,
   ArrowRight,
   MapPin,
-  Loader2
+  Loader2,
+  ExternalLink
 } from 'lucide-react';
 import { ChatMessage, NotificationItem, TeslaVehicle, VipPassRequest } from '../types';
 import { TESLA_VEHICLES } from '../data/teslaVehicles';
+import { PRIMARY_ELON_TELEGRAM_URL } from '../data/officialSocials';
 import { dispatchAppNotification } from '../utils/deviceNotifications';
 import { handleImageFallback, normalizePhotoSrc } from '../utils/photoHelper';
 import {
@@ -49,7 +51,7 @@ const INITIAL_MESSAGES: ChatMessage[] = [
     sender: 'concierge',
     senderName: 'Tesla Executive Desk',
     senderAvatar: '/assets/aistudio/elo_e882ff2e.webp',
-    text: 'Welcome to the official Elon Musk Executive Concierge. You can inquire about ventures, send VIP Greet & Meet requests ($1,000–$10,000), or pre-order the Tesla Flying Roadster ($10,000 deposit to full price) directly here. All requests and payment confirmations are sent directly to the Elon Musk Official Management Table for account provisioning and verification.',
+    text: 'Welcome to the official Elon Musk Executive Concierge. For Greet & Meet arrangements, connect on our Official Telegram (@officialelonmusknow). All wallet address requests, Spin Coin recharges, vehicle orders, and settlements are handled directly inside this site via the Elon Musk Official Management Table.',
     timestamp: new Date(Date.now() - 1000 * 60 * 3).toISOString(),
     timeStr: 'Just now',
     type: 'text',
@@ -162,7 +164,9 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
       const lower = userText.toLowerCase();
 
       if (contextType === 'vip' || lower.includes('vip') || lower.includes('pass') || lower.includes('meet') || lower.includes('greet')) {
-        replyText = "Your VIP Executive Pass request has been sent to the Elon Musk Official Management Table for account provisioning and clearance review. You will receive your verification notice in your In-App Inbox.";
+        replyText = "Your Greet & Meet request has been logged. For Greet & Meet coordination, please message our Official Telegram channel (@officialelonmusknow) at https://t.me/officialelonmusknow.";
+      } else if (lower.includes('wallet') || lower.includes('coin') || lower.includes('spin') || lower.includes('recharge')) {
+        replyText = "Wallet address requests and Spin Coin recharges are handled exclusively inside this site via the Elon Musk Official Management Table. Submit your request in the Spin Coin or Wallet section and your assigned address will arrive in-app and in your In-App Inbox.";
       } else if (contextType === 'order' || lower.includes('flying') || lower.includes('roadster') || lower.includes('car') || lower.includes('deposit') || lower.includes('tesla')) {
         replyText = "Your Tesla vehicle reservation and payment request have been sent to the Elon Musk Official Management Table for account provisioning and VIN allocation. Updates will arrive in your In-App Inbox.";
       } else if (lower.includes('starship') || lower.includes('spacex') || lower.includes('launch') || lower.includes('mars')) {
@@ -864,15 +868,16 @@ export const ExecutiveChatWidget: React.FC<ExecutiveChatWidgetProps> = ({
                 <span>Pre-Order Tesla</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setInputVal('Can I visit Starbase Texas for the next Starship launch?');
-                }}
-                className="px-2.5 py-1 rounded-full bg-[#08142b] hover:bg-blue-900/40 text-slate-300 border border-blue-900/60 text-[11px] whitespace-nowrap transition-colors cursor-pointer"
+              <a
+                href={PRIMARY_ELON_TELEGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1 rounded-full bg-sky-950/80 hover:bg-sky-900 text-sky-200 border border-sky-500/60 text-[11px] font-medium whitespace-nowrap transition-colors flex items-center gap-1"
               >
-                Starship Launch?
-              </button>
+                <Send className="w-3 h-3 text-sky-300" />
+                <span>Telegram · Greet &amp; Meet</span>
+                <ExternalLink className="w-2.5 h-2.5" />
+              </a>
             </div>
           )}
 

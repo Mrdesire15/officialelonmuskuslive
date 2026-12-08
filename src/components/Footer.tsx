@@ -56,7 +56,7 @@ export const Footer: React.FC<FooterProps> = ({
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-sky-300 hover:text-white transition-colors whitespace-nowrap py-1"
           >
-            <span>Telegram @officialelonmusknow</span>
+            <span>Telegram · Greet &amp; Meet (@officialelonmusknow)</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
 

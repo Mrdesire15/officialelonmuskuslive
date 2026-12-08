@@ -54,7 +54,7 @@ export const CryptoPaymentConfirmBox: React.FC<CryptoPaymentConfirmBoxProps> = (
       </div>
 
       <p className="text-[11px] text-slate-300 leading-relaxed">
-        After sending or scanning the <strong className="text-white">{walletSymbol}</strong> wallet address above, enter your optional transaction hash, type{' '}
+        After requesting your <strong className="text-white">{walletSymbol}</strong> wallet address from the <strong className="text-blue-200">Elon Musk Official Management Table</strong> (delivered in-site and in your In-App Inbox) and completing your transfer, enter your optional transaction hash, type{' '}
         <strong className="font-mono text-amber-300">CONFIRM</strong> in the verification box, and click{' '}
         <strong className="text-white">Confirm Payment</strong> to finalize.
       </p>

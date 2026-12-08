@@ -691,10 +691,6 @@ const MerchOrderModalInner: React.FC<{
                   return null;
                 }
 
-                if (paymentMethod === 'crypto' && !issuedRequest?.issuedAccountDetails?.trim()) {
-                  return null;
-                }
-
                 if (activeAdminAccount) {
                   return (
                     <div className="p-4 rounded-xl bg-[#08142b] border border-emerald-500/45 text-xs text-slate-200 space-y-2.5">

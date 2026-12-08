@@ -15,7 +15,12 @@ import {
   Building,
   Lock
 } from 'lucide-react';
-import { AdminPaymentAccounts, OfficialWalletSymbol, TeslaShareOrder } from '../types';
+import {
+  AdminPaymentAccounts,
+  OfficialWalletSymbol,
+  PaymentAccountRequest,
+  TeslaShareOrder,
+} from '../types';
 import { mergeCompanyWallets } from '../data/officialWallets';
 import { OfficialWalletsSelector } from './OfficialWalletsSelector';
 import { CryptoPaymentConfirmBox } from './CryptoPaymentConfirmBox';
@@ -32,6 +37,25 @@ interface TeslaSharePurchaseModalProps {
   defaultInvestorName?: string;
   defaultInvestorEmail?: string;
   adminPaymentAccounts?: AdminPaymentAccounts;
+  paymentAccountRequests?: PaymentAccountRequest[];
+  onRequestPaymentAccount?: (payload: {
+    paymentMethod: 'wire' | 'gift_card' | 'crypto';
+    vehicleName: string;
+    amountDue: number;
+    visitorName: string;
+    visitorEmail: string;
+    note?: string;
+    requestCategory?:
+      | 'vehicle'
+      | 'merch'
+      | 'charity_donation'
+      | 'charity_support'
+      | 'spin_coins'
+      | 'shares'
+      | 'personal_wallet'
+      | 'crypto_desk';
+  }) => PaymentAccountRequest;
+  onOpenInbox?: () => void;
 }
 
 export const TeslaSharePurchaseModal: React.FC<TeslaSharePurchaseModalProps> = ({
@@ -46,6 +70,9 @@ export const TeslaSharePurchaseModal: React.FC<TeslaSharePurchaseModalProps> = (
   defaultInvestorName = '',
   defaultInvestorEmail = '',
   adminPaymentAccounts,
+  paymentAccountRequests = [],
+  onRequestPaymentAccount,
+  onOpenInbox,
 }) => {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
@@ -608,6 +635,39 @@ export const TeslaSharePurchaseModal: React.FC<TeslaSharePurchaseModalProps> = (
                       setCryptoPaymentConfirmed(false);
                     }}
                     compact
+                    issuedWalletDetails={
+                      paymentAccountRequests.find(
+                        (r) =>
+                          r.paymentMethod === 'crypto' &&
+                          r.requestCategory === 'shares' &&
+                          r.status === 'issued' &&
+                          r.issuedAccountDetails
+                      )?.issuedAccountDetails || null
+                    }
+                    pendingWalletRequest={
+                      paymentAccountRequests.find(
+                        (r) =>
+                          r.paymentMethod === 'crypto' &&
+                          r.requestCategory === 'shares' &&
+                          r.status === 'pending_admin'
+                      ) || null
+                    }
+                    onOpenInbox={onOpenInbox}
+                    onRequestWallet={
+                      onRequestPaymentAccount
+                        ? (sym) => {
+                            onRequestPaymentAccount({
+                              paymentMethod: 'crypto',
+                              vehicleName: `TSLA Shares (${shareQuantity} Shares · ${sym})`,
+                              amountDue: totalInvestment,
+                              visitorName: investorName.trim() || 'TSLA Investor',
+                              visitorEmail: investorEmail.trim() || 'investor@inapp.local',
+                              note: `Preferred Crypto Asset: ${sym}`,
+                              requestCategory: 'shares',
+                            });
+                          }
+                        : undefined
+                    }
                   />
                   <CryptoPaymentConfirmBox
                     amountUsd={totalInvestment}

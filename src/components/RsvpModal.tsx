@@ -15,10 +15,13 @@ import {
   Building,
   Image as ImageIcon,
   Mail,
-  Gift
+  Gift,
+  Send,
+  ExternalLink
 } from 'lucide-react';
 import { VipPassRequest } from '../types';
 import { handleImageFallback, normalizePhotoSrc } from '../utils/photoHelper';
+import { PRIMARY_ELON_TELEGRAM_URL } from '../data/officialSocials';
 
 interface RsvpModalProps {
   isOpen: boolean;
@@ -486,6 +489,29 @@ export const RsvpModal: React.FC<RsvpModalProps> = ({
                 </div>
               </div>
 
+              {/* Official Telegram Direction for Greet & Meet */}
+              <div className="p-4 rounded-xl bg-gradient-to-r from-sky-950/75 via-[#08142b] to-blue-950/75 border border-sky-400/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="text-xs font-bold text-sky-200 flex items-center gap-1.5">
+                    <Send className="w-4 h-4 text-sky-300 shrink-0" />
+                    <span>Official Telegram for Greet &amp; Meet</span>
+                  </div>
+                  <p className="text-xs text-slate-200 leading-relaxed">
+                    For Greet &amp; Meet scheduling and coordination, connect directly on our Official Telegram (<strong className="text-white">@officialelonmusknow</strong>). All other requests stay inside this site via the Management Table.
+                  </p>
+                </div>
+                <a
+                  href={PRIMARY_ELON_TELEGRAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0 shadow-md transition-colors whitespace-nowrap"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Go to Telegram (@officialelonmusknow)</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+
               {/* Attendee Details Form */}
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="text-xs font-bold text-slate-100 uppercase tracking-wider">
@@ -699,30 +725,43 @@ export const RsvpModal: React.FC<RsvpModalProps> = ({
               </div>
             </div>
 
-            {/* Admin Approval Routing Notice */}
-            <div className="max-w-lg mx-auto p-4 rounded-xl bg-blue-950/45 border border-blue-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-              <div className="flex items-start gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-bold text-white">Sent to Elon Musk Official Management Table</div>
-                  <p className="text-[11px] text-slate-300 mt-0.5">
-                    Pass <span className="font-mono text-blue-300">{ticketId}</span> has been sent to the Elon Musk Official Management Table for account provisioning and clearance verification. Updates arrive directly in your In-App Inbox.
-                  </p>
+            {/* Admin Approval & Telegram Routing Notice */}
+            <div className="max-w-lg mx-auto p-4 rounded-xl bg-blue-950/45 border border-blue-500/40 space-y-3 text-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-bold text-white">Sent to Elon Musk Official Management Table</div>
+                    <p className="text-[11px] text-slate-300 mt-0.5">
+                      Pass <span className="font-mono text-blue-300">{ticketId}</span> has been logged. For Greet &amp; Meet coordination and scheduling, continue on our Official Telegram (<strong className="text-sky-300">@officialelonmusknow</strong>).
+                    </p>
+                  </div>
                 </div>
+                {onOpenInbox && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenInbox();
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-[#08142b] border border-blue-500/50 text-blue-200 hover:text-white text-[11px] font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    <span>Open Inbox</span>
+                  </button>
+                )}
               </div>
-              {onOpenInbox && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenInbox();
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-[#08142b] border border-blue-500/50 text-blue-200 hover:text-white text-[11px] font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
-                >
-                  <Mail className="w-3.5 h-3.5" />
-                  <span>Open Inbox</span>
-                </button>
-              )}
+
+              <a
+                href={PRIMARY_ELON_TELEGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-blue-700 hover:brightness-110 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all"
+              >
+                <Send className="w-4 h-4" />
+                <span>Open Official Telegram for Greet &amp; Meet (@officialelonmusknow)</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
             </div>
 
             {/* Confirmation actions */}

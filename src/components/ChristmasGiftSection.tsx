@@ -6,13 +6,9 @@ import {
   Mail,
   PackageCheck,
   Volume2,
-  X,
   Coins,
   Wallet,
   CreditCard,
-  Copy,
-  Check,
-  QrCode,
   HelpCircle,
   Lock,
   AlertCircle,
@@ -20,19 +16,20 @@ import {
   Minus,
   ShieldCheck,
   Clock,
+  Send,
 } from 'lucide-react';
 import {
   AdminPaymentAccounts,
   ChristmasGiftClaim,
   GiftCardPhotoUpload,
   OfficialWalletSymbol,
+  PaymentAccountRequest,
   SpinCoinRechargeRequest,
 } from '../types';
 import { MemberAccountSnapshot } from '../utils/memberAuth';
 import { handleImageFallback, normalizePhotoSrc } from '../utils/photoHelper';
 import { formatUsd } from '../utils/safeStorage';
 import { mergeCompanyWallets } from '../data/officialWallets';
-import { WalletQRCode } from './WalletQRCode';
 import {
   ACCEPTED_GIFT_CARD_TYPES,
   GiftCardPaymentPanel,
@@ -282,9 +279,27 @@ interface ChristmasGiftSectionProps {
   spinCoinRecharges: SpinCoinRechargeRequest[];
   claimedGifts: ChristmasGiftClaim[];
   adminPaymentAccounts: AdminPaymentAccounts;
+  paymentAccountRequests?: PaymentAccountRequest[];
   soundEnabled?: boolean;
   onSpendCoinsForSpin: (coinCost: number) => boolean;
   onSubmitCoinRecharge: (request: SpinCoinRechargeRequest) => void;
+  onRequestPaymentAccount?: (payload: {
+    paymentMethod: 'wire' | 'gift_card' | 'crypto';
+    vehicleName: string;
+    amountDue: number;
+    visitorName: string;
+    visitorEmail: string;
+    note?: string;
+    requestCategory?:
+      | 'vehicle'
+      | 'merch'
+      | 'charity_donation'
+      | 'charity_support'
+      | 'spin_coins'
+      | 'shares'
+      | 'personal_wallet'
+      | 'crypto_desk';
+  }) => PaymentAccountRequest;
   onClaimGift: (claim: ChristmasGiftClaim) => void;
   onOpenInbox: () => void;
 }
@@ -296,9 +311,11 @@ export const ChristmasGiftSection: React.FC<ChristmasGiftSectionProps> = ({
   spinCoinRecharges,
   claimedGifts,
   adminPaymentAccounts,
+  paymentAccountRequests = [],
   soundEnabled = true,
   onSpendCoinsForSpin,
   onSubmitCoinRecharge,
+  onRequestPaymentAccount,
   onClaimGift,
   onOpenInbox,
 }) => {
@@ -312,18 +329,16 @@ export const ChristmasGiftSection: React.FC<ChristmasGiftSectionProps> = ({
   const [spinError, setSpinError] = useState<string | null>(null);
   const [recentClaim, setRecentClaim] = useState<ChristmasGiftClaim | null>(null);
 
-  // Spin Coin Recharge state (Site Wallet Address or Gift Card ONLY)
+  // Spin Coin Recharge state (Official Wallet requested on Telegram or Gift Card ONLY)
   const [rechargeUsdInput, setRechargeUsdInput] = useState<string>('50');
   const [fundingMethod, setFundingMethod] = useState<'site_wallet' | 'gift_card'>('site_wallet');
   const enabledWallets = mergeCompanyWallets(adminPaymentAccounts?.companyWallets).filter(
-    (w) => w.enabled && w.address.trim().length > 0
+    (w) => w.enabled
   );
   const [selectedWalletSymbol, setSelectedWalletSymbol] = useState<OfficialWalletSymbol>(
     enabledWallets[0]?.symbol || 'BTC'
   );
   const [walletTxReference, setWalletTxReference] = useState<string>('');
-  const [copiedAddress, setCopiedAddress] = useState<boolean>(false);
-  const [showQrCode, setShowQrCode] = useState<boolean>(false);
 
   // Gift Card funding state
   const [giftCardBrandId, setGiftCardBrandId] = useState<string>('apple');
@@ -382,24 +397,13 @@ export const ChristmasGiftSection: React.FC<ChristmasGiftSectionProps> = ({
     setRechargeError(null);
   };
 
-  const handleCopyWalletAddress = async () => {
-    if (!activeWallet?.address) return;
-    try {
-      await navigator.clipboard.writeText(activeWallet.address);
-      setCopiedAddress(true);
-      window.setTimeout(() => setCopiedAddress(false), 2200);
-    } catch {
-      setCopiedAddress(false);
-    }
-  };
-
   const handleSpinWheel = () => {
     if (isSpinning) return;
     setSpinError(null);
 
     if (!canSpinNow) {
       setSpinError(
-        `Your 3 free welcome spins are finished and you need ${SPIN_COST_COINS} Spin Coins per extra spin. Please buy Spin Coins below using a Site Wallet Address or Gift Card.`
+        `Your 3 free welcome spins are finished and you need ${SPIN_COST_COINS} Spin Coins per extra spin. Please buy Spin Coins below using a Site Management Wallet Request or Gift Card.`
       );
       setActiveView('recharge');
       return;
@@ -529,13 +533,13 @@ export const ChristmasGiftSection: React.FC<ChristmasGiftSectionProps> = ({
 
     if (fundingMethod === 'site_wallet') {
       if (!activeWallet) {
-        setRechargeError('No site wallet address is currently active. Please use Gift Card.');
+        setRechargeError('No wallet asset is currently active. Please use Gift Card.');
         return;
       }
       const cleanTx = walletTxReference.trim();
       if (cleanTx.length < 6) {
         setRechargeError(
-          'Please paste your payment Transaction ID or reference (at least 6 characters) after sending to the wallet address.'
+          'Please paste your payment Transaction ID or reference (at least 6 characters) after requesting a wallet address from the Site Management Table and sending payment.'
         );
         return;
       }
@@ -554,7 +558,7 @@ export const ChristmasGiftSection: React.FC<ChristmasGiftSectionProps> = ({
         walletSymbol: activeWallet.symbol,
         walletName: activeWallet.name,
         walletNetwork: activeWallet.network,
-        walletAddress: activeWallet.address,
+        walletAddress: 'Requested via Site Management Table',
         walletTxReference: cleanTx,
         status: 'pending_admin_approval',
         submittedAt: now.toISOString(),
@@ -694,7 +698,7 @@ export const ChristmasGiftSection: React.FC<ChristmasGiftSectionProps> = ({
                     Buy Coins Anytime
                   </div>
                   <p className="text-xs sm:text-sm text-slate-200 mt-0.5">
-                    10 Coins = 1 Spin via Wallet or Gift Card.
+                    10 Coins = 1 Spin via Site Management Wallet or Gift Card.
                   </p>
                 </div>
               </div>
@@ -1139,7 +1143,7 @@ export const ChristmasGiftSection: React.FC<ChristmasGiftSectionProps> = ({
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
                     <span>
-                      Spin Coins are funded exclusively via <strong>Site Wallet Address</strong> or{' '}
+                      Spin Coins are funded exclusively via <strong>Site Management Wallet Request</strong> or{' '}
                       <strong>Gift Card</strong>.
                     </span>
                   </li>
@@ -1171,7 +1175,7 @@ export const ChristmasGiftSection: React.FC<ChristmasGiftSectionProps> = ({
         </div>
       )}
 
-      {/* VIEW 2: WELL-CALCULATED SPIN COIN RECHARGE (SITE WALLET ADDRESS & GIFT CARD ONLY) */}
+      {/* VIEW 2: WELL-CALCULATED SPIN COIN RECHARGE (SITE MANAGEMENT TABLE WALLET REQUEST & GIFT CARD ONLY) */}
       {activeView === 'recharge' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left: Calculator & Payment Form */}
@@ -1189,7 +1193,7 @@ export const ChristmasGiftSection: React.FC<ChristmasGiftSectionProps> = ({
               <p className="text-base text-slate-200 leading-relaxed">
                 <strong>$1.00 USD = 1 Base Coin</strong>, and <strong>10 Spin Coins = 1 Spin</strong>
                 . Larger packages automatically add free bonus coins. You can fund your Spin Coins{' '}
-                <strong>only using an Official Site Wallet Address or a Gift Card</strong>.
+                <strong>only by requesting a wallet from our Site Management Table or using a Gift Card</strong>.
               </p>
             </div>
 
@@ -1311,10 +1315,10 @@ export const ChristmasGiftSection: React.FC<ChristmasGiftSectionProps> = ({
               </div>
             </div>
 
-            {/* STEP 2: FUNDING METHOD (ONLY SITE WALLET ADDRESS OR GIFT CARD) */}
+            {/* STEP 2: FUNDING METHOD (SITE MANAGEMENT WALLET REQUEST OR GIFT CARD ONLY) */}
             <div className="space-y-4">
               <div className="text-base sm:text-lg font-bold text-white">
-                Step 2: Choose Payment Method (Site Wallet or Gift Card Only)
+                Step 2: Choose Payment Method (Site Wallet Request or Gift Card)
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1332,9 +1336,9 @@ export const ChristmasGiftSection: React.FC<ChristmasGiftSectionProps> = ({
                 >
                   <Wallet className="w-6 h-6 text-amber-300 shrink-0" />
                   <div>
-                    <div className="font-bold text-base">Site Wallet Address</div>
+                    <div className="font-bold text-base">Official Wallet (In-Site Request)</div>
                     <div className="text-xs text-slate-300">
-                      Send to official crypto wallet address
+                      Request wallet from Site Management Table
                     </div>
                   </div>
                 </button>
@@ -1361,12 +1365,27 @@ export const ChristmasGiftSection: React.FC<ChristmasGiftSectionProps> = ({
                 </button>
               </div>
 
-              {/* Site Official Wallet Address Funding Box */}
-              {fundingMethod === 'site_wallet' && activeWallet && (
+              {/* Request Official Wallet Address from Site Management Table (Inside Site Only) */}
+              {fundingMethod === 'site_wallet' && activeWallet && (() => {
+                const issuedWalletReq = paymentAccountRequests.find(
+                  (r) =>
+                    r.paymentMethod === 'crypto' &&
+                    r.requestCategory === 'spin_coins' &&
+                    r.status === 'issued' &&
+                    r.issuedAccountDetails
+                );
+                const pendingWalletReq = paymentAccountRequests.find(
+                  (r) =>
+                    r.paymentMethod === 'crypto' &&
+                    r.requestCategory === 'spin_coins' &&
+                    r.status === 'pending_admin'
+                );
+
+                return (
                 <div className="p-5 rounded-2xl bg-[#040a18] border border-blue-700/70 space-y-4">
                   <div className="space-y-2">
                     <div className="text-sm font-bold text-white">
-                      Select Official Site Wallet Coin:
+                      Select Which Coin You Want to Use:
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {enabledWallets.map((w) => (
@@ -1386,53 +1405,79 @@ export const ChristmasGiftSection: React.FC<ChristmasGiftSectionProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-[#08152e] border border-blue-600/60 space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-blue-200 font-semibold">
-                      <span>{activeWallet.name}</span>
-                      <span>Network: {activeWallet.network}</span>
-                    </div>
-                    <div className="p-3 rounded-xl bg-[#040a18] border border-blue-900 font-mono text-sm sm:text-base text-amber-200 break-all select-all">
-                      {activeWallet.address}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={handleCopyWalletAddress}
-                        className="min-h-[46px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm flex items-center gap-2 cursor-pointer"
-                      >
-                        {copiedAddress ? (
-                          <>
-                            <Check className="w-4 h-4 text-emerald-300" />
-                            <span>Address Copied!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-4 h-4" />
-                            <span>Copy Wallet Address</span>
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setShowQrCode((prev) => !prev)}
-                        className="min-h-[46px] px-4 py-2.5 rounded-xl bg-[#0b1b3a] hover:bg-blue-900/60 border border-blue-600/70 text-white font-bold text-sm flex items-center gap-2 cursor-pointer"
-                      >
-                        <QrCode className="w-4 h-4 text-amber-300" />
-                        <span>{showQrCode ? 'Hide QR Code' : 'Show QR Code'}</span>
-                      </button>
-                    </div>
-
-                    {showQrCode && (
-                      <div className="pt-3 flex justify-center">
-                        <WalletQRCode
-                          address={activeWallet.address}
-                          label={activeWallet.name}
-                          size={180}
-                        />
+                  {issuedWalletReq?.issuedAccountDetails ? (
+                    <div className="p-4 sm:p-5 rounded-xl bg-[#08152e] border border-emerald-400/60 space-y-2.5">
+                      <div className="flex items-center gap-2 text-sm font-bold text-emerald-300">
+                        <ShieldCheck className="w-5 h-5" />
+                        <span>Site Management Table Issued Wallet ({activeWallet.symbol})</span>
                       </div>
-                    )}
-                  </div>
+                      <div className="p-3 rounded-xl bg-[#040a18] border border-emerald-500/40 font-mono text-sm text-emerald-200 break-all whitespace-pre-wrap select-all">
+                        {issuedWalletReq.issuedAccountDetails}
+                      </div>
+                    </div>
+                  ) : pendingWalletReq ? (
+                    <div className="p-4 sm:p-5 rounded-xl bg-[#08152e] border border-blue-500/60 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span className="font-bold text-white flex items-center gap-2">
+                          <Clock className="w-4 h-4 text-blue-300" />
+                          <span>Wallet Request Sent to Site Management Table</span>
+                        </span>
+                        <span className="font-mono text-xs text-blue-200">
+                          {pendingWalletReq.id}
+                        </span>
+                      </div>
+                      <p className="text-sm text-slate-200 leading-relaxed">
+                        Your request for a verified <strong>{activeWallet.symbol}</strong> wallet
+                        address has been sent to the <strong>Elon Musk Official Management Table</strong>.
+                        Once issued, the wallet address appears here and in your In-App Messages Inbox.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={onOpenInbox}
+                        className="min-h-[46px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
+                      >
+                        <Mail className="w-4 h-4" />
+                        <span>Open Messages Inbox</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="p-4 sm:p-5 rounded-xl bg-[#08152e] border border-blue-500/60 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-blue-200 font-semibold">
+                        <span>{activeWallet.name}</span>
+                        <span>Network: {activeWallet.network}</span>
+                      </div>
+
+                      <p className="text-sm sm:text-base text-slate-100 leading-relaxed">
+                        For visitor safety, wallet addresses are not shown publicly on this site.
+                        Request your <strong className="text-white">{activeWallet.symbol}</strong> wallet
+                        address directly inside the site from the{' '}
+                        <strong className="text-white">Elon Musk Official Management Table</strong>.
+                      </p>
+
+                      {onRequestPaymentAccount && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onRequestPaymentAccount({
+                              paymentMethod: 'crypto',
+                              vehicleName: `Spin Coins (${coinQuote.totalCoins} Coins · ${activeWallet.symbol})`,
+                              amountDue: coinQuote.amountUsd,
+                              visitorName: buyerName.trim() || currentUser?.displayName || 'Christmas Wheel Fan',
+                              visitorEmail: buyerEmail.trim() || currentUser?.email || 'fan@inapp.local',
+                              note: `Spin Coin Recharge · Asset: ${activeWallet.symbol} (${activeWallet.network})`,
+                              requestCategory: 'spin_coins',
+                            });
+                          }}
+                          className="w-full min-h-[54px] px-5 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-red-600 hover:brightness-110 text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg cursor-pointer transition-all"
+                        >
+                          <Send className="w-5 h-5 shrink-0" />
+                          <span>
+                            Request {activeWallet.symbol} Wallet from Site Management Table
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  )}
 
                   <div>
                     <label
@@ -1451,7 +1496,8 @@ export const ChristmasGiftSection: React.FC<ChristmasGiftSectionProps> = ({
                     />
                   </div>
                 </div>
-              )}
+                );
+              })()}
 
               {/* Gift Card Funding Box */}
               {fundingMethod === 'gift_card' && (
